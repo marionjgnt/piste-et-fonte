@@ -22,7 +22,8 @@ main{padding-top:env(safe-area-inset-top)}.solo main{padding-top:0}#inst{backgro
 main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 #modes{display:flex;gap:8px;margin-bottom:6px}#modes button{flex:1;border:1.5px solid var(--k);background:#fff;border-radius:99px;font-weight:700;padding:0 10px}#modes [aria-pressed=true]{background:var(--k);color:#fff}
 #feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:34px 28px;margin-top:14px}
-#feed article{content-visibility:auto;contain-intrinsic-size:auto 520px}#feed .r{margin-top:0;justify-content:center;flex-wrap:nowrap}#feed .on{background:var(--g)}
+#feed article{content-visibility:auto;contain-intrinsic-size:auto 520px}.why{font-size:15px;margin:0 0 12px}.why b{display:block}
+#feed .r{margin-top:0;justify-content:center;flex-wrap:nowrap}#feed .on{background:var(--g)}
 .solo nav{display:none}.solo .scr{padding:max(28px,calc(env(safe-area-inset-top) + 20px)) max(24px,calc(50% - 230px)) max(28px,env(safe-area-inset-bottom))}
 .solo #vQuiz{display:flex;flex-direction:column}.solo #vQuiz h2{font-size:36px}.solo #vQuiz>.r{margin-top:auto;padding-top:28px;flex-direction:column;align-items:stretch}.solo #vQuiz>.r button{min-height:52px;border-radius:99px}.solo #vQuiz>.r button:not(.go){border-color:transparent}
 #zp{display:block;width:132px;height:132px;border-radius:50%;border:1.5px dashed #999;background:#fafafa;margin:26px auto 8px;padding:0;overflow:hidden;font-size:14px;font-weight:500}#zp img,#moi img{width:100%;height:100%;object-fit:cover;display:block}#zp.ok{border:0}
@@ -79,6 +80,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <label>Article<select id="fProduit" required></select></label>
 <label>Couleur<select id="fCouleur" required></select></label>
 <label><span id="cl">Coupe</span><select id="fCoupe" required></select></label>
+<div id="lMM"><label>Motif<select id="fMotif"></select></label><label>Matière<select id="fMatiere"></select></label></div>
 <div id="lSup"><label>Se porte par-dessus un autre vêtement ?<select id="fSup" required><option value="">Choisir…</option><option value="oui">Oui, superposable</option><option value="non">Non</option></select></label><p id="supT"></p></div>
 <label for="sSum">Saisons</label><details id="sList"><summary id="sSum"></summary><div class="r" id="fSaisons"></div></details>
 <p id="ferr" role="alert"></p>
@@ -116,6 +118,8 @@ const opts=k=>k==='coupe'?op(cuts('')):k==='produit'?Object.entries(P).map(([g,l
 const LAY=['Pull','Pull sans manches','Pull col roulé','Gilet','Sweat',...P['Vestes et manteaux']], asks=x=>['Hauts','Vestes et manteaux'].includes(fam(x));
 
 const sea=v=>!st.s||!v.produit||arr(v.saisons).includes(st.s);
+const MOTIF=['Uni','Rayures','Fleurs','Carreaux','Pois','Animal','Géométrique','Logo ou dessin','Autre motif'], MATIERE=['Coton','Jean','Lin','Laine','Cachemire','Maille','Soie ou satin','Dentelle','Mousseline','Velours','Cuir','Daim','Fourrure','Matelassé','Synthétique','Autre matière'];
+const tissu=x=>!!x&&(fam(x)!=='Accessoires'||['Sac','Écharpe','Chapeau','Ceinture'].includes(x));
 // ---- Catalogue dessiné : sert d'idées tant que le dressing est vide, et d'inspiration ensuite.
 const HEX={Blanc:'#f7f5f0',Écru:'#ece3d0',Beige:'#d8c3a0',Camel:'#b98549',Marron:'#54362a',Noir:'#1d1c1e',Gris:'#9a9a9c','Bleu clair':'#9dbbd8','Bleu foncé':'#2b3f5e',Vert:'#5f8a5a',Kaki:'#6d6b45',Jaune:'#eac54f',Orange:'#dd7a3a',Rouge:'#b8272d',Bordeaux:'#6a1f2e',Rose:'#e6a3b4',Violet:'#a68cc9',Doré:'#d6a63c',Argenté:'#b9bec4',Multicolore:'#d98c6a'};
 const G=(w,h,x)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="s" x2="1" y2=".25"><stop stop-color="#fff" stop-opacity=".25"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-opacity=".25"/></linearGradient></defs>${x}</svg>`);
@@ -175,31 +179,58 @@ const IDEES=[
  ['sac','Sac','À main',A,['Marron','Noir','Bordeaux','Beige']],['bandou','Sac','Bandoulière',A,['Noir','Camel','Rouge']],['cabas','Sac','Cabas',PE,['Beige','Écru']],
  ['lunettes','Lunettes','Grande taille',['printemps','ete','automne'],['Noir','Marron']],['joncs','Bijou','Taille moyenne',A,['Doré','Argenté']],['creoles','Bijou','Taille moyenne',A,['Doré','Argenté']],['collier','Bijou','Taille moyenne',A,['Doré','Argenté']],['montre','Montre','Taille moyenne',A,['Doré','Argenté']],['parfum','Parfum','Taille moyenne',A,['Orange','Rose','Vert']],['ceinture','Ceinture','Taille moyenne',PAH,['Noir','Marron']],['echarpe','Écharpe','Grande taille',H,['Camel','Gris','Rouge','Écru']],['chapeau','Chapeau','Grande taille',E,['Beige','Écru']],['bonnet','Chapeau','Petite taille',H,['Noir','Gris','Camel']]
 ].flatMap(([d,produit,coupe,saisons,l])=>l.map(couleur=>({id:'idee-'+d+'-'+produit+'-'+couleur+'-'+saisons.length,nom:produit+' '+couleur.toLowerCase(),produit,coupe,couleur,saisons,superpose:LAY.includes(produit),d,fem:['Robe','Jupe','Débardeur','Chemisier'].includes(produit)||['escarpin','ballerine','botte','sac','creoles','collier','sandale'].includes(d)})));
+const MD={pull:'Laine',roule:'Maille',cuir:'Cuir',jean2:'Jean',jean:'Jean',manteau:'Laine',doudoune:'Matelassé',blazer:'Laine',botte:'Cuir',escarpin:'Cuir',mocassin:'Cuir',ballerine:'Cuir',sandale:'Cuir',sac:'Cuir',bandou:'Cuir',ceinture:'Cuir',echarpe:'Laine',bonnet:'Laine'};
+for(const v of IDEES){v.motif=v.d==='marin'?'Rayures':'Uni';v.matiere=v.d==='pant'&&v.coupe==='Large'?'Lin':MD[v.d]||'Coton'}
 const drawn={}, art=v=>drawn[v.id]||=DR[v.d](HEX[v.couleur]);
 
 // ---- Création de tenues : même règle pour les idées et pour vos vêtements.
 // Jamais proposé dans ces saisons, même si la fiche l'autorise.
 const NEVER={ete:['Manteau','Doudoune','Écharpe','Pull col roulé','Botte haute'],hiver:['Short','Tong','Sandales'],printemps:['Doudoune'],automne:['Tong']};
-const okay=(v,s)=>!!v.produit&&arr(v.saisons).includes(s)&&!NEVER[s].includes(v.produit)&&!NEVER[s].includes(v.coupe);
+const okay=(v,s)=>!!v.produit&&arr(v.saisons).includes(s)&&!NEVER[s].includes(v.produit)&&!NEVER[s].includes(v.coupe)&&!(s==='ete'&&['Laine','Cachemire','Velours','Fourrure','Matelassé'].includes(v.matiere))&&!(s==='hiver'&&v.matiere==='Lin');
 const role0=v=>({Hauts:'haut',Bas:'bas','Pièces entières':'robe','Vestes et manteaux':'dessus',Chaussures:'chaussures'})[fam(v.produit)]||(v.produit==='Sac'?'sac':v.produit==='Autre produit'?'':'petit');
 const STY={Casual:['T-shirt','T-shirt manches longues','Jean','Pull','Basket','Veste','Gilet'],Chic:['Blazer','Costume droit','Costume large','Chemisier','Escarpin','Trench','Manteau','Talon aiguille','Talon haut','À main','Montre'],Minimaliste:['Chemise','Pull col roulé','Droit','Costume droit','Mocassin','Manteau','Noir','Blanc','Écru','Gris'],Bohème:['Blouse','Midi','Longue','Sandales','Cabas','Chapeau','Camel','Beige'],Streetwear:['Sweat','Cargo','Baggy','Oversize','Basket','Doudoune','Banane'],Sportif:['Legging','Sweat','Basket','Doudoune','Sac à dos'],Romantique:['Robe','Chemisier','Ballerine','Rose','Jupe','Blouse','Midi'],Rock:['Blouson','Noir','Botte haute','Mini','Slim','Skinny','Ceinture'],Vintage:['Flare','Bootcut','Marron','Camel','Trench','Mocassin','Lunettes'],Preppy:['Polo','Mocassin','Pull sans manches','Plissée','Blazer','Bleu foncé','T-shirt manches longues']};
 const NEU=['Blanc','Écru','Beige','Camel','Marron','Noir','Gris','Bleu foncé','Bleu clair','Doré','Argenté'];
 const one=l=>l[Math.random()*l.length|0], rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), far=(a,b)=>Math.hypot(...rgb(a).map((x,i)=>x-rgb(b)[i]));
-function note(ps){
-  const main=ps.filter(v=>role0(v)!=='petit'),acc=[...new Set(main.map(v=>v.couleur).filter(c=>!NEU.includes(c)))];let n=acc.length>1?-4*(acc.length-1):acc.length*.7;
-  const sh=main.find(v=>role0(v)==='chaussures'),sa=main.find(v=>role0(v)==='sac');if(sh&&sa&&sh.couleur===sa.couleur)n+=1;
-  if(main.length>2&&new Set(main.map(v=>v.couleur)).size===1)n-=2;
+const AMPLE=['Ample','Oversize','Baggy','Ballon','Large','Cargo','Costume large'],PRES=['Ajustée','Cintrée','Serrée','Crop top','Slim','Skinny','Crayon','Moulante'];
+// Occasions : ce qui va bien [plus] et ce qui n'y a pas sa place [moins].
+const OCC={Travail:[['Blazer','Chemise','Chemisier','Costume droit','Costume large','Mocassin','Escarpin','Midi','Trench','Manteau','Droit','Pull col roulé'],['Short','Mini','Crop top','Transparent','Tong','Legging','Dentelle','Sweat','Débardeur']],Études:[['Jean','Pull','Sweat','Basket','T-shirt','Cabas','Sac à dos','Veste'],['Talon aiguille','Soie ou satin','Transparent']],'Week-end':[['Jean','Basket','Pull','T-shirt','T-shirt manches longues','Sandales','Ample','Bandoulière'],['Costume droit','Talon aiguille']],Soirées:[['Robe','Talon haut','Talon aiguille','Escarpin','Botte haute','Soie ou satin','Dentelle','Velours','Cuir','Pochette','Transparent','Blazer','Mini'],['Sweat','Basket','Tong','Legging','Sac à dos','Cargo']],Sport:[['Legging','Sweat','Basket','T-shirt','Débardeur','Short'],['Escarpin','Talon haut','Talon aiguille','Mocassin','Blazer','Jean','Robe','Jupe','Botte haute','Manteau','Chemise']],Voyages:[['Basket','Jean','Pull','Ample','Large','Sac à dos','Cabas','Trench','Lin'],['Talon aiguille','Escarpin','Talon haut']]};
+const lis=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' et '+l.at(-1);
+// Note une tenue : n = score, clash = association à éviter, why = raisons affichées.
+function note(ps,s,occ){
+  const main=ps.filter(v=>role0(v)!=='petit'),by=k=>main.find(v=>role0(v)===k),why=[];let n=0,clash=0;
+  const cols=[...new Set(main.map(v=>v.couleur))],acc=cols.filter(c=>!NEU.includes(c)),sh=by('chaussures'),sa=by('sac'),low=by('bas'),top=main.filter(v=>['haut','dessus'].includes(role0(v))),rb=by('robe');
+  // couleurs
+  if(acc.length>2){clash+=2;n-=6}else if(acc.length>1)n-=3;else if(acc.length){n+=.7;why.push(cols.length>1?`une seule couleur forte (${acc[0].toLowerCase()}) avec des tons neutres`:`un look tout en ${acc[0].toLowerCase()}`)}else why.push(cols.length>1?`des couleurs neutres qui vont ensemble : ${lis(cols.slice(0,3).map(c=>c.toLowerCase()))}`:`un look tout en ${cols[0].toLowerCase()}`);
+  if(sh&&sa&&sh.couleur===sa.couleur){n+=1;why.push('le sac rappelle les chaussures')}
   const pal=pals.filter(p=>p.aime).flatMap(p=>arr(p.couleurs)).filter(c=>/^#[0-9a-f]{6}$/i.test(c));for(const c of acc)if(pal.some(p=>far(p,HEX[c]||'#888888')<70))n+=1.5;
+  // motifs
+  const mo=main.filter(v=>v.motif&&v.motif!=='Uni'),kinds=[...new Set(mo.map(v=>v.motif))];
+  if(kinds.length>1){clash+=2;n-=6}else if(mo.length>1){clash+=1;n-=3}else if(mo.length&&main.filter(v=>v.motif==='Uni').length>1){n+=.8;why.push(`un seul motif (${mo[0].motif.toLowerCase()}), le reste est uni`)}
+  // volumes
+  const o=top.at(-1),big=v=>v&&AMPLE.includes(v.coupe),fit=v=>v&&PRES.includes(v.coupe);
+  if(low&&o){if(big(o)&&big(low))n-=1;else if(big(low)&&fit(o)){n+=1.2;why.push('un haut près du corps qui équilibre un bas ample')}else if(fit(low)&&big(o)){n+=1.2;why.push('un haut ample qui équilibre un bas ajusté')}}
+  // matières et chaussures
+  const light=v=>v&&(v.produit==='Short'||['Dentelle','Mousseline','Lin'].includes(v.matiere)),heavy=main.filter(v=>['Daim','Laine','Fourrure','Matelassé','Velours'].includes(v.matiere)||v.produit==='Manteau');
+  if((light(low)||light(rb))&&heavy.length)n-=2.5;
+  if(sh?.coupe==='Botte haute'){if(low?.produit==='Short'){clash+=1;n-=3}else if(low&&['Baggy','Large','Costume large'].includes(low.coupe))n-=1.5;else if(['Jupe'].includes(low?.produit)||rb||fit(low)){n+=1;why.push('des bottes hautes qui se voient bien avec ce bas')}}
+  if(low?.produit==='Legging'&&sh&&sh.coupe!=='Basket')n-=3;
+  if(top.length>1&&role0(o)==='haut')why.push(`le ${o.produit.toLowerCase()} se porte par-dessus`);
+  const all=top.concat(low||[],rb||[],sh||[]);if(cols.length===1&&all.length>2)n-=1;
+  n+=new Set(cols.filter(c=>arr(prof.aime).includes(c))).size*1.2;
   const met=[...new Set(ps.filter(v=>['Bijou','Montre'].includes(v.produit)).map(v=>v.couleur))];if(met.length>1)n-=1.5;
-  for(const v of ps){const t=[v.produit,v.coupe,v.couleur];
-    for(const y of arr(prof.styles))n+=t.filter(x=>arr(STY[y]).includes(x)).length*.45;
+  // goûts et occasion
+  const sty={};let ok=0;
+  for(const v of ps){const t=[v.produit,v.coupe,v.couleur,v.matiere];
+    for(const y of arr(prof.styles)){const h=t.filter(x=>x&&arr(STY[y]).includes(x)).length;sty[y]=(sty[y]||0)+h;n+=h*.45}
     if(arr(prof.evite).includes(v.couleur))n-=5;
     if(v.produit==='Bijou'&&['Doré','Argenté'].includes(prof.bijoux)&&v.couleur===prof.bijoux)n+=2;
-    for(const x of t)n+=(+gouts[x]||0)*.25}
-  n+=new Set(main.map(v=>v.couleur).filter(c=>arr(prof.aime).includes(c))).size*1.2;
-  return n+Math.random()*3;
+    for(const x of [v.produit,v.coupe,v.couleur])n+=(+gouts[x]||0)*.25;
+    if(occ&&role0(v)!=='petit'){const [plus,moins]=OCC[occ];if(t.some(x=>plus.includes(x))){ok++;n+=.8}if(t.some(x=>moins.includes(x))){ok-=9;n-=4}}}
+  const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
+  return {n:n+Math.random()*3,clash,why,occ:ok>1?occ:''};
 }
-function compose(pool,s,seen){
+function compose(pool,s,seen,loose){
+  const occ=arr(prof.occasions).length?one(prof.occasions.filter(x=>OCC[x])):'';
   const by={};for(const v of pool)if(okay(v,s))(by[role0(v)]||=[]).push(v);const g=k=>by[k]||[];
   if(!(g('haut').length&&g('bas').length)&&!g('robe').length)return null;
   let best=null,bn=-1e9;
@@ -212,7 +243,7 @@ function compose(pool,s,seen){
     const key=ps.map(v=>v.id).sort().join();if(seen.has(key))continue;
     const kinds=[...new Set(g('petit').map(v=>v.produit))].sort(()=>Math.random()-.5).sort((a,b)=>(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max))ps.push(one(g('petit').filter(v=>v.produit===k)));
-    const x=note(ps);if(x>bn){bn=x;best={key,ps,s}}
+    const x=note(ps,s,occ);if(x.clash&&!loose)continue;if(x.n>bn){bn=x.n;best={key,ps,s,why:x.why,occ:x.occ}}
   }
   if(best)seen.add(best.key);return best;
 }
@@ -223,7 +254,7 @@ const B={haut:[27,0,56,42],dessus:[36,0,58,44],bas:[24,40,44,60],robe:[24,2,52,9
 const PET=[[0,8],[1,28],[0,48],[2,67],[78,2],[80,22]];
 function board(ps,edit){
   const hauts=ps.filter(v=>['haut','dessus'].includes(role0(v))),rb=ps.some(v=>role0(v)==='robe'),over=hauts.length>1||rb?hauts.find(v=>role0(v)==='dessus')||hauts.find(v=>v.superpose):null;let n=0;
-  return ps.map(v=>{let k=role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;
+  return ps.map(v=>{let k=role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(v.coupe==='Botte haute')b=[60,68,34,32];if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;
     const css=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;z-index:${Z.indexOf(k)}`,im=`object-position:50% ${k==='bas'?0:k==='haut'||k==='dessus'?100:50}%`;
     return edit?`<button type="button" data-id="${esc(v.id)}" aria-pressed="${v.id===edit.cur}" aria-label="Changer : ${esc(v.nom)}" style="${css}"><img src="${src(v)}" alt="" style="${im}"></button>`:`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy" style="${css};${im}">`}).join('');
 }
@@ -231,18 +262,19 @@ const idea=v=>arr(v.idee).map(i=>IDEES.find(x=>x.id===i)).filter(Boolean);
 const find=l=>arr(l.pieces).map(i=>items.find(v=>v.id===i)).filter(Boolean);
 // ---- Banque de tenues : une liste sans fin, refaite seulement si la saison, l'origine ou les vêtements changent.
 let feed=[],seen=new Set,sig='',ed=null;
-const mine=()=>items.filter(v=>v.produit), can=()=>{const t=st.s?[st.s]:Object.keys(S);return t.some(s=>compose(mine(),s,new Set))};
+const mine=()=>items.filter(v=>v.produit), can=()=>{const t=st.s?[st.s]:Object.keys(S);return t.some(s=>compose(mine(),s,new Set,true))};
 const pool=()=>st.mode==='moi'?mine():IDEES.filter(v=>!(prof.genre==='Homme'&&v.fem));
-const card=(o,i)=>`<article data-i="${i}"><div class="pieces">${board(o.ps)}</div><div class="r">${st.mode==='moi'?'<button type="button" class="b go" data-a="garder">Garder</button><button type="button" class="b" data-a="modif">Modifier</button>':`<button type="button" class="b" data-a="aime" aria-pressed="false">J’aime</button>`}<button type="button" class="b" data-a="non">Pas pour moi</button></div></article>`;
+const raison=o=>`Pour ${({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[o.s]}${o.occ?({Travail:', au travail',Études:', pour les études','Week-end':', le week-end',Soirées:', en soirée',Sport:', pour le sport',Voyages:', en voyage'})[o.occ]:''}${['',...o.why.slice(0,3)].map(x=>x.replace(/^./,c=>c.toUpperCase())).join('. ')}.`;
+const card=(o,i)=>`<article data-i="${i}"><div class="pieces">${board(o.ps)}</div><p class="why"><b>Pourquoi cette tenue</b> ${esc(raison(o))}</p><div class="r">${st.mode==='moi'?'<button type="button" class="b go" data-a="garder">Garder</button><button type="button" class="b" data-a="modif">Modifier</button>':`<button type="button" class="b" data-a="aime" aria-pressed="false">J’aime</button>`}<button type="button" class="b" data-a="non">Pas pour moi</button></div></article>`;
 function more(n=6){
   const t=st.s?[st.s]:Object.keys(S),p=pool();let h='';
-  for(let i=0;i<n;i++){const s=t[(feed.length)%t.length],o=compose(p,s,seen)||(t.length>1&&t.map(x=>compose(p,x,seen)).find(Boolean));if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'Vous avez vu toutes les tenues possibles pour cette saison. Ajoutez des vêtements pour en avoir de nouvelles.':'Pas encore de tenue possible pour cette saison. Il faut au moins un haut et un bas, ou une robe, dont la fiche indique cette saison.';break}feed.push(o);h+=card(o,feed.length-1)}
+  for(let i=0;i<n;i++){const s=t[(feed.length)%t.length],o=compose(p,s,seen)||(t.length>1&&t.map(x=>compose(p,x,seen)).find(Boolean))||(!feed.length&&compose(p,s,seen,true));if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'Vous avez vu toutes les tenues qui vont bien ensemble pour cette saison. Ajoutez des vêtements pour en avoir de nouvelles.':'Pas encore de tenue possible pour cette saison. Il faut au moins un haut et un bas, ou une robe, dont la fiche indique cette saison.';break}feed.push(o);h+=card(o,feed.length-1)}
   $('feed').insertAdjacentHTML('beforeend',h);
 }
 function tenue(){
   if(!ready)return;if(!st.mode)st.mode=can()?'moi':'idees';
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
-  const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose]):0]);if(x===sig)return;sig=x;
+  const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere]):0]);if(x===sig)return;sig=x;
   feed=[];seen=new Set;$('feed').innerHTML='';$('fend').hidden=true;$('vTenue').scrollTop=0;
   $('fp').textContent=st.mode==='moi'?'Des tenues composées avec vos vêtements. Faites défiler, il y en a toujours d’autres.':'Des idées dessinées, pour vous inspirer. Touchez « J’aime » : l’appli retient vos goûts et les applique aussi à vos vêtements.';more(8);
 }
@@ -250,12 +282,12 @@ $('vTenue').onscroll=()=>{const e=$('vTenue');if($('fend').hidden&&e.scrollHeigh
 $('modes').onclick=e=>{const k=e.target.dataset.m;if(k){st.mode=k;draw()}};
 const learn=async(ps,d)=>{const g={...gouts};delete g.id;for(const v of ps)for(const k of [v.produit,v.coupe,v.couleur])g[k]=Math.max(-6,Math.min(6,(+g[k]||0)+d));gouts=g;try{await db.doc('reglages/gouts').set(g)}catch{say("Vos goûts n'ont pas pu être enregistrés.")}};
 const title=ps=>ps.filter(v=>['haut','bas','robe','dessus'].includes(role0(v))).map(v=>v.produit).join(', ').toLowerCase().replace(/^./,c=>c.toUpperCase());
-const keep=(ps,s,nom)=>db.doc('looks/l'+Date.now()).set({nom:nom||title(ps),saison:s,pieces:ps.map(v=>v.id),note:''});
+const keep=(ps,s,nom,txt)=>db.doc('looks/l'+Date.now()).set({nom:nom||title(ps),saison:s,pieces:ps.map(v=>v.id),note:txt||''});
 $('feed').onclick=async e=>{const a=e.target.dataset.a,c=e.target.closest('article');if(!a||!c)return;const o=feed[c.dataset.i],b=e.target;
   if(a==='non'){c.remove();learn(o.ps,-1);if($('fend').hidden)more(1)}
   if(a==='aime'){const on=!o.like,id=o.like||'i'+Date.now();b.disabled=true;try{const d=db.doc('inspirations/'+id);if(on)await d.set({idee:o.ps.map(v=>v.id),saison:o.s,aime:true});else await d.delete();o.like=on?id:''}catch{b.disabled=false;return say("L'enregistrement a échoué. Réessayez.")}b.disabled=false;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);b.textContent=on?'Aimé':'J’aime';learn(o.ps,on?1:-1)}
   if(a==='modif')edit(o.ps,o.s);
-  if(a==='garder'){b.disabled=true;try{await keep(o.ps,o.s);b.textContent='Gardée';learn(o.ps,1);say('Tenue gardée dans vos looks.')}catch{b.disabled=false;say("L'enregistrement a échoué. Réessayez.")}}};
+  if(a==='garder'){b.disabled=true;try{await keep(o.ps,o.s,'',raison(o));b.textContent='Gardée';learn(o.ps,1);say('Tenue gardée dans vos looks.')}catch{b.disabled=false;say("L'enregistrement a échoué. Réessayez.")}}};
 // ---- Modifier une tenue pièce par pièce
 const ROLE={dessus:'par-dessus',petit:'accessoire',sac:'sac',chaussures:'chaussures'};
 function edit(ps,s){ed={ps:[...ps],s,cur:'',add:''};$('lookName').value='';$('lookS').value=s;$('lerr').textContent='';edraw();$('dl2').showModal()}
@@ -269,7 +301,7 @@ $('edb').onclick=e=>{const b=e.target.closest('[data-id]');if(b){ed.cur=b.datase
 $('plus').onclick=e=>{const x=e.target.dataset.p;if(x){ed.add=x;ed.cur='';edraw()}};
 $('alt').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const v=items.find(x=>x.id===b.dataset.x),i=ed.ps.findIndex(x=>x.id===ed.cur);if(i<0)v&&ed.ps.push(v);else v?ed.ps.splice(i,1,v):ed.ps.splice(i,1);ed.cur=ed.add='';edraw()};
 // ---- Quiz
-const QZ=[{t:'Bienvenue dans votre dressing',p:'Faisons connaissance pour choisir vos tenues.',f:[['prenom','Votre prénom','text'],['age','Votre âge','number']]},
+const QZ=[{t:'Bienvenue dans votre dressing',p:'Faisons connaissance. Vos goûts guideront ensuite vos tenues.',f:[['prenom','Votre prénom','text'],['age','Votre âge (facultatif)','number']]},
  {t:'Les looks sont pour',k:'genre',o:['Femme','Homme','Les deux']},{t:'Quel est votre style ?',p:'Choisissez-en un ou plusieurs.',k:'styles',o:Object.keys(STY),n:1},{t:'Vous vous habillez surtout pour',p:'Plusieurs réponses possibles.',k:'occasions',o:['Travail','Études','Week-end','Soirées','Sport','Voyages'],n:1},
  {t:'Les couleurs que vous aimez',p:'Elles reviendront plus souvent.',k:'aime',o:O.couleur,n:1,c:1},{t:'Les couleurs à éviter',p:'Elles sortiront le moins possible.',k:'evite',o:O.couleur,n:1,c:1},{t:'Vos bijoux',k:'bijoux',o:['Doré','Argenté','Les deux','Peu de bijoux']}];
 let ans=null;
@@ -310,7 +342,7 @@ function draw(){
 function grille(){
   const list=items.filter(v=>Object.entries(st.f).every(([k,x])=>!x||(k==='saison'?arr(v.saisons).includes(x):v[k]===x))).sort((a,b)=>b.id.localeCompare(a.id,'fr',{numeric:true})),n=items.length;
   $('nb').textContent=n?(list.length<n?list.length+' sur '+n+' articles':n+(n>1?' articles':' article')):'';$('all').hidden=list.length===n;
-  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.coupe].filter(Boolean).join(', '))}</span>${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
+  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.coupe].filter(Boolean).join(', '))}</span>${v.produit&&tissu(v.produit)&&!(v.motif&&v.matiere)?'<span>Motif et matière à préciser</span>':''}${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
   $('gn').hidden=!ready||list.length>0;$('gn').textContent=items.length?'Aucun vêtement avec ces choix.':'Votre dressing est vide. Touchez « Ajouter » pour y mettre un premier vêtement.';
 }
 function mesLooks(){
@@ -341,8 +373,9 @@ $('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr
 for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opts(k);
 $('fSaisons').innerHTML=Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
 const sum=()=>$('sSum').textContent=Object.keys(S).filter(k=>$('s-'+k).checked).map(k=>S[k]).join(', ')||'Choisir…';$('fSaisons').onchange=sum;
-const setCut=x=>{const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
-const F={nom:'fNom',produit:'fProduit',couleur:'fCouleur',coupe:'fCoupe'};
+const setCut=x=>{const mm=tissu(x);$('lMM').hidden=!mm;for(const i of ['fMotif','fMatiere']){$(i).required=mm;if(!mm)$(i).value=''}const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
+const F={nom:'fNom',produit:'fProduit',couleur:'fCouleur',coupe:'fCoupe',motif:'fMotif',matiere:'fMatiere'};
+for(const [i,l] of [['fMotif',MOTIF],['fMatiere',MATIERE]])$(i).innerHTML='<option value="">Choisir…</option>'+op(l);
 const read=()=>({superpose:{oui:true,non:false}[$('fSup').value]??null,...Object.fromEntries(Object.entries(F).map(([k,i])=>[k,$(i).value.trim()])),saisons:Object.keys(S).filter(k=>$('s-'+k).checked)});
 function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!form&&!v.produit&&v.article)v={...v,produit:v.article};st.edit=id;$('dlg').dataset.id=id;const it=items.find(x=>x.id===id);if(it)$('fImg').src=src(it);
   $('fSup').value=v.superpose===true?'oui':v.superpose===false?'non':'';
