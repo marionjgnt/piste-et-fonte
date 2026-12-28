@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Mon dressing</title>
-<meta name="claude:search" content="Application de dressing personnel sur fond blanc : un quiz sur son style, puis une banque de tenues sans fin par saison, en planches avec sacs, bijoux et accessoires. On choisit un article, un conseil montre comment le photographier, puis on indique couleur, coupe propre à l’article et saisons en listes déroulantes, on filtre sa garde-robe, on aime des looks, on garde les palettes de couleurs d’un livre et on garde ses tenues par saison, présentées en planches avec accessoires. Aussi appelée garde-robe virtuelle, lookbook ou outfit planner.">
+<meta name="claude:search" content="Application de dressing personnel sur fond blanc : un quiz sur son style, puis des tenues par saison faites avec ses propres vêtements photographiés, en planches avec sacs, bijoux et accessoires. On choisit un article, un conseil montre comment le photographier, puis on indique couleur, coupe propre à l’article et saisons en listes déroulantes, on filtre sa garde-robe, on aime des looks, on garde les palettes de couleurs d’un livre et on garde ses tenues par saison, présentées en planches avec accessoires. Aussi appelée garde-robe virtuelle, lookbook ou outfit planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-title" content="Dressing"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
@@ -60,7 +60,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <p id="inst" hidden>Installez d’abord l’appli : dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Photographiez ensuite depuis l’appli : ce que vous ajoutez dans Safari n’y apparaîtra pas.</p>
 <p id="msg" role="status">Ouverture du dressing…</p>
 <main>
-<section id="vTenue" class="scr"><header><button type="button" id="moi" aria-label="Mon profil"></button><h1 id="titre">Mon dressing</h1><select id="saison" aria-label="Saison"></select></header><div id="modes" role="group" aria-label="Origine des tenues"><button type="button" data-m="moi">Mes vêtements</button><button type="button" data-m="idees">Idées de tenues</button></div><p id="fp"></p><div id="feed"></div><p class="none" id="fend"></p></section>
+<section id="vTenue" class="scr"><header><button type="button" id="moi" aria-label="Mon profil"></button><h1 id="titre">Mon dressing</h1><select id="saison" aria-label="Saison"></select></header><p id="fp"></p><div id="feed"></div><p class="none" id="fend"></p></section>
 <section id="vQuiz" class="scr" hidden><div id="bar"><i></i></div><h2 id="qt"></h2><p id="qp"></p><div id="qz"></div><div class="r"><button type="button" class="b go" id="qNext">Continuer</button><button type="button" class="b" id="qBack">Retour</button><button type="button" class="b" id="qSkip">Plus tard</button></div></section>
 <section id="vParcours" class="scr" hidden><h2 id="pt"></h2><p id="pp"></p>
 <div class="r"><button type="button" class="b go" id="pAdd"></button><button type="button" class="b" id="pNext"></button></div><p id="pc"></p><div class="grid" id="pg"></div><button type="button" class="b" id="pLater">Plus tard</button></section>
@@ -276,28 +276,27 @@ const idea=v=>arr(v.idee).map(i=>IDEES.find(x=>x.id===i)).filter(Boolean);
 const piece=i=>items.find(v=>v.id===i)||IDEES.find(v=>v.id===i), find=l=>arr(l.pieces).map(piece).filter(Boolean);
 // ---- Banque de tenues : une liste sans fin, refaite seulement si la saison, l'origine ou les vêtements changent.
 let feed=[],seen=new Set,sig='',ed=null;
-const mine=()=>items.filter(v=>v.produit), can=()=>{const t=st.s?[st.s]:Object.keys(S);return t.some(s=>compose(mine(),s,new Set,{loose:true}))};
-const pool=()=>st.mode==='moi'?mine():IDEES.filter(v=>!(prof.genre==='Homme'&&v.fem));
+const mine=()=>items.filter(v=>v.produit);
+// Tenues : uniquement les articles de la personne, jamais les dessins du catalogue (demande du 28/12/2026).
+const pool=mine;
 const raison=o=>`Pour ${({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[o.s]}${o.occ?({Travail:', au travail',Études:', pour les études','Week-end':', le week-end',Soirées:', en soirée',Sport:', pour le sport',Voyages:', en voyage'})[o.occ]:''}${['',...o.why.slice(0,3)].map(x=>x.replace(/^./,c=>c.toUpperCase())).join('. ')}.`;
 const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p class="todo"><b>À trouver</b> ${esc(lis(l.map(v=>(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase())))} (dessin)</p>`:''};
 const card=(o,i)=>`<article data-i="${i}"><div class="pieces">${board(o.ps)}</div><p class="why"><b>Pourquoi cette tenue</b> ${esc(raison(o))}</p>${st.mode==='moi'?todo(o.ps):''}<div class="r">${st.mode==='moi'?'<button type="button" class="b go" data-a="garder">Garder</button><button type="button" class="b" data-a="modif">Modifier</button>':`<button type="button" class="b" data-a="aime" aria-pressed="false">J’aime</button>`}<button type="button" class="b" data-a="non">Pas pour moi</button></div></article>`;
 function more(n=6){
   const t=st.s?[st.s]:Object.keys(S),p=pool();let h='';
-  const moi=st.mode==='moi',extra=moi?IDEES.filter(v=>!(prof.genre==='Homme'&&v.fem)):null;
-  for(let i=0;i<n;i++){const s=t[feed.length%t.length],go=o=>compose(p,s,seen,o)||t.map(x=>x!==s&&compose(p,x,seen,o)).find(Boolean),o=go()||moi&&p.length>1&&go({mix:extra})||!feed.length&&go({loose:true});
-    if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'Vous avez vu toutes les tenues qui vont bien ensemble pour cette saison. Ajoutez des vêtements pour en avoir de nouvelles.':'Pas encore de tenue possible pour cette saison. Il faut au moins deux articles dont la fiche indique cette saison.';break}
+  for(let i=0;i<n;i++){const s=t[feed.length%t.length],go=o=>compose(p,s,seen,o)||t.map(x=>x!==s&&compose(p,x,seen,o)).find(Boolean),o=go();
+    if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'C’est tout pour cette saison avec vos articles. Chaque nouveau vêtement créera de nouvelles tenues.':'Pas encore de tenue pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';break}
     souvenir(o);feed.push(o);h+=card(o,feed.length-1)}
   $('feed').insertAdjacentHTML('beforeend',h);
 }
 function tenue(){
-  if(!ready)return;if(!st.mode)st.mode=can()?'moi':'idees';
-  for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
+  if(!ready)return;st.mode='moi';
   const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere]):0]);if(x===sig)return;sig=x;
   feed=[];recent=[];seen=new Set(looks.flatMap(l=>pairs(find(l))));$('feed').innerHTML='';$('fend').hidden=true;$('vTenue').scrollTop=0;
-  $('fp').textContent=st.mode==='moi'?'D’abord les tenues possibles avec vos vêtements, puis vos pièces remariées avec des idées à trouver. Jamais deux fois le même haut avec le même bas.':'Des idées dessinées, pour vous inspirer. Touchez « J’aime » : l’appli retient vos goûts et les applique aussi à vos vêtements.';more(8);
+  $('fp').textContent='Des tenues faites uniquement avec vos vêtements. Un même haut avec un même bas ne sort qu’une fois.';more(8);
 }
 $('vTenue').onscroll=()=>{const e=$('vTenue');if($('fend').hidden&&e.scrollHeight-e.scrollTop-e.clientHeight<1400)more()};
-$('modes').onclick=e=>{const k=e.target.dataset.m;if(k){st.mode=k;draw()}};
+
 const learn=async(ps,d)=>{const g={...gouts};delete g.id;for(const v of ps)for(const k of [v.produit,v.coupe,v.couleur])g[k]=Math.max(-6,Math.min(6,(+g[k]||0)+d));gouts=g;try{await db.doc('reglages/gouts').set(g)}catch{say("Vos goûts n'ont pas pu être enregistrés.")}};
 const title=ps=>ps.filter(v=>['haut','bas','robe','dessus'].includes(role0(v))).map(v=>v.produit).join(', ').toLowerCase().replace(/^./,c=>c.toUpperCase());
 const keep=(ps,s,nom,txt)=>db.doc('looks/l'+Date.now()).set({nom:nom||title(ps),saison:s,pieces:ps.map(v=>v.id),note:txt||''});
@@ -340,7 +339,7 @@ const sw=l=>{l=arr(l).filter(c=>/^#[0-9a-f]{6}$/i.test(c));return l.length?`<i c
 function parcours(){
   const g=cur(),one=g===3,ph=one?items:g===2?insp:pals,todo=items.filter(v=>!v.produit).length;
   $('pt').textContent=st.pg?{2:'Les looks que j’aime',4:'Mes palettes de couleurs'}[g]:{2:'Montrez-moi les looks que vous aimez',3:'Photographiez tout votre dressing',4:'Vos palettes de couleurs'}[g];
-  $('pp').textContent={2:'Ajoutez les photos de looks qui vous plaisent, quand vous voulez. Les idées de tenues que vous aimez arrivent aussi ici.',3:'Choisissez l’article, suivez le conseil de pose, prenez la photo, puis indiquez la couleur, la coupe et les saisons.',4:'Photographiez les pages de votre livre de couleurs : une combinaison par photo, bien à plat, à la lumière du jour, sans reflet. Claude en relève les couleurs pour associer vos vêtements.'}[g];
+  $('pp').textContent={2:'Ajoutez les photos de looks qui vous plaisent, quand vous voulez.',3:'Choisissez l’article, suivez le conseil de pose, prenez la photo, puis indiquez la couleur, la coupe et les saisons.',4:'Photographiez les pages de votre livre de couleurs : une combinaison par photo, bien à plat, à la lumière du jour, sans reflet. Claude en relève les couleurs pour associer vos vêtements.'}[g];
   $('pAdd').textContent={2:'Ajouter des photos de looks',3:'Photographier un article',4:'Ajouter des palettes'}[g];
   $('pNext').textContent=st.pg?'Retour aux looks':one?(todo?'Compléter les fiches':'J’ai tout photographié'):g===2?'Continuer':'Terminer';
   const n=one?items.length:ph.filter(x=>x.aime).length,m=n>1?'s':'';
