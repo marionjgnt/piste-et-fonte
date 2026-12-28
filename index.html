@@ -227,6 +227,7 @@ details.card[open] > summary::after{content:" ▾"}
 .ex header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .ex .target{font-size:14px;color:var(--ink-2);margin:2px 0 8px}
 .ex .target b{color:var(--ink)}
+.ex .raise{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 10px}
 .set-row{display:grid;grid-template-columns:34px 1fr 1fr 46px;gap:8px;align-items:center;padding-block:4px}
 .set-row.head{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);padding-block:0 2px;text-align:center}
 .set-row .n{font-family:var(--display);font-weight:600;font-size:20px;text-align:center;color:var(--ink-2)}
@@ -932,7 +933,7 @@ async function connect(){
 }
 
 /* ================= Mises à jour (service worker) ================= */
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.10.0';
 function setupUpdates(){
   if(!('serviceWorker' in navigator)) return;
   let refreshing = false;
@@ -1243,10 +1244,32 @@ function weeklyAdvice(){
   const order = {up:0, down:1, keep:2};
   return out.sort((a,b) => order[a.ad.cls] - order[b.ad.cls]);
 }
-function lastSetsFor(name, pat){
-  return (pat && lastExFor(name, pat)?.sets) || lastExFor(name)?.sets || null;
+// Toujours la toute dernière fois où l'exercice a été fait : chaque série garde ainsi son propre poids.
+function lastSetsFor(name){ return lastExFor(name)?.sets || null; }
+// Dernière hausse de charge (au moins une série plus lourde que la fois d'avant), en semaines calendaires.
+function lastRaise(name){
+  const n = String(name || '').trim().toLowerCase(), hist = [];
+  journal.sessions.forEach(s => {
+    const ex = (s.exercises || []).find(e => String(e?.name || '').trim().toLowerCase() === n);
+    const kgs = (ex?.sets || []).map(x => +x.kg || 0);
+    if(kgs.some(v => v > 0)) hist.push({date:s.date, kgs});
+  });
+  if(!hist.length) return null;
+  const weeks = d => Math.max(0, Math.round((weekStart(new Date()) - weekStart(new Date(d))) / 604800000));
+  for(let i = 0; i < hist.length - 1; i++){
+    const cur = hist[i].kgs, old = hist[i+1].kgs; let best = null;
+    cur.forEach((v, k) => { const o = old[Math.min(k, old.length - 1)]; if(o > 0 && v > o && (!best || v > best.to)) best = {from:o, to:v}; });
+    if(best) return {weeks:weeks(hist[i].date), ...best};
+  }
+  const same = hist.every(h => Math.max(...h.kgs) === Math.max(...hist[0].kgs));
+  return {weeks:weeks(hist[hist.length-1].date), never:true, same};
 }
-function draftPat(e){ return e.target?.plan ? 'prog' : e.target ? 'fixe' : patternOf(e.sets); }
+function raiseText(name){
+  const R = lastRaise(name); if(!R) return '';
+  if(R.never) return R.weeks ? `${R.same ? 'Même charge' : 'Pas d’augmentation'} depuis ${R.weeks} semaine${R.weeks > 1 ? 's' : ''}` : '';
+  const when = R.weeks === 0 ? 'cette semaine' : R.weeks === 1 ? 'la semaine dernière' : `il y a ${R.weeks} semaines`;
+  return `Dernière augmentation : ${when} (${fmtN(R.from)}\u00a0→\u00a0${fmtN(R.to)}\u00a0kg)`;
+}
 function hasBothPatterns(name){ return !!(lastExFor(name, 'prog') && lastExFor(name, 'fixe')); }
 // Objectif affiché pendant la séance = ce qu'il y a dans les cases (charges et répétitions), mis à jour en direct.
 function objText(e){
@@ -2288,7 +2311,7 @@ function viewMuscuDraft(){
       <span class="small muted num" id="draft-since"></span>
     </div>
     ${draft.exercises.map((e,i) => {
-      const prev = lastSetsFor(e.name, draftPat(e)), t = e.target;
+      const prev = lastSetsFor(e.name), t = e.target, up = raiseText(e.name);
       if(e.skipped) return `<article class="ex skipped">
         <header><h3>${esc(e.name)}</h3><div class="acts"><button type="button" class="btn sm" data-act="dx-skip" data-ex="${i}">Annuler</button></div></header>
         <p class="small muted" style="margin-top:4px">Exercice sauté : il ne sera pas compté dans tes charges.</p>
@@ -2297,6 +2320,7 @@ function viewMuscuDraft(){
         <header><h3>${esc(e.name)}</h3><div class="acts"><button type="button" class="btn sm ghost" data-act="dx-skip" data-ex="${i}">Sauter</button><button type="button" class="btn sm ghost" data-act="dx-remove" data-ex="${i}">Retirer</button></div></header>
         ${exMetaOf(e.name).setting ? `<p class="small" style="margin:2px 0 0"><span class="chip">Réglage : ${esc(exMetaOf(e.name).setting)}</span></p>` : ''}
         <p class="target num">${t ? `Objectif <b id="obj-${i}">${esc(objText(e))}</b> · ` : ''}repos <b>${fmtRest(e.rest ?? settings.rest)}</b>${t?.tempo ? ` · ${esc(t.tempo)}` : ''}${t?.note ? `<br><i>${esc(t.note)}</i>` : ''}</p>
+        ${up ? `<p class="raise num">${esc(up)}</p>` : ''}
         <div class="set-row head"><span>Série</span><span>${repsPerSide(e.name) ? 'Rép. / côté' : 'Répét.'}</span><span>${exMetaOf(e.name).perSide ? 'kg / côté' : 'Charge (kg)'}</span><span></span></div>
         ${e.sets.map((s,k) => `<div class="set-row${s.done ? ' done' : ''}">
           <span class="n">${k+1}</span>
@@ -2309,7 +2333,7 @@ function viewMuscuDraft(){
           <button type="button" class="btn sm" data-act="set-add" data-ex="${i}">+ Série</button>
           ${e.sets.length > 1 ? `<button type="button" class="btn sm ghost" data-act="set-del" data-ex="${i}">− Série</button>` : ''}
         </div>
-        ${prev ? (() => { const ad = advice(prev), ft = feelText(prev); return `<div class="last num"><span>La dernière fois${hasBothPatterns(e.name) ? ` (${PATTERNS[draftPat(e)].label.toLowerCase()})` : ''} : <b>${esc(setsText(prev))}</b></span>${ft ? `<i>${esc(ft)}</i>` : ''}${ad ? `<span class="advice ${ad.cls}">${ad.txt}</span>` : ''}${ad && ad.delta ? `<button type="button" class="btn sm ${ad.delta > 0 ? 'primary' : ''}" style="align-self:flex-start;margin-top:4px" data-act="apply-adv" data-ex="${i}" data-d="${ad.delta}">${ad.delta > 0 ? 'Mettre' : 'Passer à'} ${esc(fmtN(Math.max(0, ...prev.map(x => +x.kg || 0)) + ad.delta))} kg</button>` : ''}</div>`; })() : ''}
+        ${prev ? (() => { const ad = advice(prev), ft = feelText(prev); return `<div class="last num"><span>La dernière fois : <b>${esc(setsText(prev))}</b></span>${ft ? `<i>${esc(ft)}</i>` : ''}${ad ? `<span class="advice ${ad.cls}">${ad.txt}</span>` : ''}${ad && ad.delta ? `<button type="button" class="btn sm ${ad.delta > 0 ? 'primary' : ''}" style="align-self:flex-start;margin-top:4px" data-act="apply-adv" data-ex="${i}" data-d="${ad.delta}">${ad.delta > 0 ? 'Mettre' : 'Passer à'} ${esc(fmtN(Math.max(0, ...prev.map(x => +x.kg || 0)) + ad.delta))} kg</button>` : ''}</div>`; })() : ''}
       </article>`;
     }).join('')}
     <button type="button" class="btn wide add-big" data-act="pk-open" data-target="draft">+ Ajouter des exercices</button>
@@ -2875,13 +2899,13 @@ function startFromDay(day){
   }
   startDraft({kind:'muscu', dayId:day.id, name:day.name, startedAt:Date.now(), exercises: (day.exercises || []).filter(e => e && e.name).map(e => {
     const plan = e.varied && e.perSet?.length ? e.perSet : null;
-    const prev = lastSetsFor(e.name, plan ? 'prog' : 'fixe');
+    const prev = lastSetsFor(e.name);
     const timed = /s$/.test(String(e.reps).trim());
     const reps = timed ? '' : (parseInt(e.reps) || '');
     const n = plan ? plan.length : (e.sets || 3);
     const sets = Array.from({length:n}, (_, i) => {
       const pl = plan?.[i], pv = prev?.[Math.min(i, (prev?.length || 1) - 1)];
-      // On repart de ce qui a été fait la dernière fois (même type de séance) ; le programme ne sert qu'en l'absence d'historique.
+      // On repart de ce qui a été fait la dernière fois (série par série) ; le programme ne sert qu'en l'absence d'historique.
       const planned = pl && pl.kg !== '' && pl.kg != null ? pl.kg : (!plan && e.kg !== '' && e.kg != null ? e.kg : '');
       const kg = pv && +pv.kg > 0 ? pv.kg : planned;
       return {reps: pl ? (parseInt(pl.reps) || '') : reps, kg, done:false};
@@ -2891,8 +2915,7 @@ function startFromDay(day){
 }
 function exFromName(name){
   const prev = lastSetsFor(name);
-  const kg = prev ? prev[prev.length-1].kg || '' : '';
-  return {name, rest:settings.rest, target:null, sets:Array.from({length:3}, () => ({reps:'', kg, done:false}))};
+  return {name, rest:settings.rest, target:null, sets:Array.from({length:prev?.length || 3}, (_, i) => ({reps:'', kg:prev?.[i]?.kg || '', done:false}))};
 }
 function ensureProgramme(){
   if(!journal.programme) journal.programme = {name:'Mon programme', source:'perso', method:GOALS[journal.profile?.goal]?.method || 'hyper', summary:'', days:[], createdAt:new Date().toISOString()};
@@ -3056,7 +3079,7 @@ document.addEventListener('click', e => {
     case 'coach-next': { const nx = draft.exercises[ex]?.sets[st+1]; if(!nx) break; nx.kg = String(Math.max(0, Math.round(+b.dataset.kg*100)/100)); saveDraft(); renderView(); toast(`Série ${st+2} : ${fmtN(+nx.kg)} kg`); break; }
     case 'coach-extra': { const E = draft.exercises[ex]; if(!E) break; E.sets.push({reps:b.dataset.reps || '', kg:+b.dataset.kg ? String(Math.round(+b.dataset.kg*100)/100) : '', done:false}); saveDraft(); renderView(); document.getElementById(`r-${ex}-${E.sets.length-1}`)?.scrollIntoView({block:'center'}); toast('Série bonus ajoutée, allez !'); break; }
     case 'apply-adv': {
-      const E = draft.exercises[ex], prev = lastSetsFor(E.name, draftPat(E)), dlt = +b.dataset.d; if(!prev) break;
+      const E = draft.exercises[ex], prev = lastSetsFor(E.name), dlt = +b.dataset.d; if(!prev) break;
       E.sets.forEach((x, k) => { const base = +(prev[Math.min(k, prev.length-1)]?.kg) || 0; if(base) x.kg = String(Math.max(0, Math.round((base + dlt)*100)/100)); });
       saveDraft(); renderView(); toast(dlt > 0 ? `Charges augmentées de ${fmtN(dlt)} kg` : `Charges baissées de ${fmtN(-dlt)} kg`); break;
     }
