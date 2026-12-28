@@ -22,8 +22,9 @@ main{padding-top:env(safe-area-inset-top)}.solo main{padding-top:0}#inst{backgro
 main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 #modes{display:flex;gap:8px;margin-bottom:6px}#modes button{flex:1;border:1.5px solid var(--k);background:#fff;border-radius:99px;font-weight:700;padding:0 10px}#modes [aria-pressed=true]{background:var(--k);color:#fff}
 #feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:34px 28px;margin-top:14px}
-#feed article{content-visibility:auto;contain-intrinsic-size:auto 520px}.why{font-size:15px;margin:0 0 12px}.why b{display:block}
-#feed .r{margin-top:0;justify-content:center;flex-wrap:nowrap}#feed .on{background:var(--g)}
+#feed article{content-visibility:auto;contain-intrinsic-size:auto 520px}.todo{background:#f1f5e6;border-radius:10px;padding:8px 12px;font-size:15px;margin:0 0 12px}
+.why{font-size:15px;margin:0 0 12px}.why b{display:block}
+#feed .r .b{padding:0 12px;white-space:nowrap}#feed .r{gap:8px;margin-top:0;justify-content:center;flex-wrap:nowrap}#feed .on{background:var(--g)}
 .solo nav{display:none}.solo .scr{padding:max(28px,calc(env(safe-area-inset-top) + 20px)) max(24px,calc(50% - 230px)) max(28px,env(safe-area-inset-bottom))}
 .solo #vQuiz{display:flex;flex-direction:column}.solo #vQuiz h2{font-size:36px}.solo #vQuiz>.r{margin-top:auto;padding-top:28px;flex-direction:column;align-items:stretch}.solo #vQuiz>.r button{min-height:52px;border-radius:99px}.solo #vQuiz>.r button:not(.go){border-color:transparent}
 #zp{display:block;width:132px;height:132px;border-radius:50%;border:1.5px dashed #999;background:#fafafa;margin:26px auto 8px;padding:0;overflow:hidden;font-size:14px;font-weight:500}#zp img,#moi img{width:100%;height:100%;object-fit:cover;display:block}#zp.ok{border:0}
@@ -230,24 +231,36 @@ function note(ps,s,occ){
   const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
   return {n:n+Math.random()*3,clash,why,occ:ok>1?occ:''};
 }
-function compose(pool,s,seen,loose){
+// Deux tenues au même haut et au même bas sont le même look : chaque paire ne sort qu'une fois, toutes saisons confondues.
+const pairs=ps=>{const k=x=>ps.filter(v=>role0(v)===x).map(v=>v.id),b=k('bas');return k('robe').concat(k('haut').flatMap(h=>b.map(x=>h+'|'+x)))};
+let recent=[];
+// mix : complète les vêtements de la personne avec des pièces du catalogue dessiné (1 ou 2 pièces à trouver par tenue).
+function compose(pool,s,seen,{loose,mix}={}){
   const occ=arr(prof.occasions).length?one(prof.occasions.filter(x=>OCC[x])):'';
-  const by={};for(const v of pool)if(okay(v,s))(by[role0(v)]||=[]).push(v);const g=k=>by[k]||[];
-  if(!(g('haut').length&&g('bas').length)&&!g('robe').length)return null;
-  let best=null,bn=-1e9;
-  for(let t=0;t<70;t++){
-    const r=g('robe').length&&(!g('haut').length||!g('bas').length||Math.random()<.22),ps=[];
-    if(r)ps.push(one(g('robe')));else{const a=one(g('haut')),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id);ps.push(a,one(g('bas')));if(s!=='ete'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
+  const by={},ide={};for(const v of pool)if(okay(v,s))(by[role0(v)]||=[]).push(v);for(const v of mix||[])if(okay(v,s))(ide[role0(v)]||=[]).push(v);
+  const g=k=>by[k]||[],d=k=>['haut','bas','robe','dessus','chaussures'].includes(k)&&ide[k]||[],has=k=>g(k).length||d(k).length,pick=k=>g(k).length&&(!d(k).length||Math.random()<.6)?one(g(k)):one(d(k));
+  if(!(has('haut')&&has('bas'))&&!has('robe'))return null;
+  const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
+  let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
+  for(let t=0;t<(mix?160:70);t++){
+    const r=has('robe')&&(!has('haut')||!has('bas')||Math.random()<.22),ps=[];
+    if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id);ps.push(a,pick('bas'));if(s!=='ete'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
     const tops=ps.filter(v=>role0(v)==='haut').length;
-    if(tops<2&&g('dessus').length&&Math.random()<{hiver:1,automne:.6,printemps:.45,ete:0}[s])ps.push(one(g('dessus')));
-    if(g('chaussures').length)ps.push(one(g('chaussures')));if(g('sac').length)ps.push(one(g('sac')));
-    const key=ps.map(v=>v.id).sort().join();if(seen.has(key))continue;
+    if(tops<2&&has('dessus')&&Math.random()<{hiver:1,automne:.6,printemps:.45,ete:0}[s])ps.push(pick('dessus'));
+    if(has('chaussures'))ps.push(pick('chaussures'));
+    if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
+    if(g('sac').length)ps.push(one(g('sac')));
+    const pr=pairs(ps);if(pr.some(k=>seen.has(k)))continue;
     const kinds=[...new Set(g('petit').map(v=>v.produit))].sort(()=>Math.random()-.5).sort((a,b)=>(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max))ps.push(one(g('petit').filter(v=>v.produit===k)));
-    const x=note(ps,s,occ);if(x.clash&&!loose)continue;if(x.n>bn){bn=x.n;best={key,ps,s,why:x.why,occ:x.occ}}
+    const x=note(ps,s,occ);if(x.clash&&!loose)continue;
+    // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
+    for(const v of ps)if(role0(v)!=='petit'){if(last.includes(v.id))x.n-=['haut','bas','robe'].includes(role0(v))?7:role0(v)==='dessus'?3:1;else if(lately.includes(v.id))x.n-=1.6;if(lately.includes(v.produit+v.couleur)||role0(v)!=='chaussures'&&lately.includes(v.produit))x.n-=.7}
+    if(x.n>bn){bn=x.n;best={pr,ps,s,why:x.why,occ:x.occ}}
   }
-  if(best)seen.add(best.key);return best;
+  if(best)best.pr.forEach(k=>seen.add(k));return best;
 }
+const souvenir=o=>recent.push(o.ps.filter(v=>role0(v)!=='petit').flatMap(v=>[v.id,v.produit,v.produit+v.couleur]));
 
 const so=Object.entries(S).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 // Planche : [gauche, haut, largeur, hauteur] en % ; les petits accessoires descendent à gauche.
@@ -260,24 +273,28 @@ function board(ps,edit){
     return edit?`<button type="button" data-id="${esc(v.id)}" aria-pressed="${v.id===edit.cur}" aria-label="Changer : ${esc(v.nom)}" style="${css}"><img src="${src(v)}" alt="" style="${im}"></button>`:`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy" style="${css};${im}">`}).join('');
 }
 const idea=v=>arr(v.idee).map(i=>IDEES.find(x=>x.id===i)).filter(Boolean);
-const find=l=>arr(l.pieces).map(i=>items.find(v=>v.id===i)).filter(Boolean);
+const piece=i=>items.find(v=>v.id===i)||IDEES.find(v=>v.id===i), find=l=>arr(l.pieces).map(piece).filter(Boolean);
 // ---- Banque de tenues : une liste sans fin, refaite seulement si la saison, l'origine ou les vêtements changent.
 let feed=[],seen=new Set,sig='',ed=null;
-const mine=()=>items.filter(v=>v.produit), can=()=>{const t=st.s?[st.s]:Object.keys(S);return t.some(s=>compose(mine(),s,new Set,true))};
+const mine=()=>items.filter(v=>v.produit), can=()=>{const t=st.s?[st.s]:Object.keys(S);return t.some(s=>compose(mine(),s,new Set,{loose:true}))};
 const pool=()=>st.mode==='moi'?mine():IDEES.filter(v=>!(prof.genre==='Homme'&&v.fem));
 const raison=o=>`Pour ${({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[o.s]}${o.occ?({Travail:', au travail',Études:', pour les études','Week-end':', le week-end',Soirées:', en soirée',Sport:', pour le sport',Voyages:', en voyage'})[o.occ]:''}${['',...o.why.slice(0,3)].map(x=>x.replace(/^./,c=>c.toUpperCase())).join('. ')}.`;
-const card=(o,i)=>`<article data-i="${i}"><div class="pieces">${board(o.ps)}</div><p class="why"><b>Pourquoi cette tenue</b> ${esc(raison(o))}</p><div class="r">${st.mode==='moi'?'<button type="button" class="b go" data-a="garder">Garder</button><button type="button" class="b" data-a="modif">Modifier</button>':`<button type="button" class="b" data-a="aime" aria-pressed="false">J’aime</button>`}<button type="button" class="b" data-a="non">Pas pour moi</button></div></article>`;
+const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p class="todo"><b>À trouver</b> ${esc(lis(l.map(v=>(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase())))} (dessin)</p>`:''};
+const card=(o,i)=>`<article data-i="${i}"><div class="pieces">${board(o.ps)}</div><p class="why"><b>Pourquoi cette tenue</b> ${esc(raison(o))}</p>${st.mode==='moi'?todo(o.ps):''}<div class="r">${st.mode==='moi'?'<button type="button" class="b go" data-a="garder">Garder</button><button type="button" class="b" data-a="modif">Modifier</button>':`<button type="button" class="b" data-a="aime" aria-pressed="false">J’aime</button>`}<button type="button" class="b" data-a="non">Pas pour moi</button></div></article>`;
 function more(n=6){
   const t=st.s?[st.s]:Object.keys(S),p=pool();let h='';
-  for(let i=0;i<n;i++){const s=t[(feed.length)%t.length],o=compose(p,s,seen)||(t.length>1&&t.map(x=>compose(p,x,seen)).find(Boolean))||(!feed.length&&compose(p,s,seen,true));if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'Vous avez vu toutes les tenues qui vont bien ensemble pour cette saison. Ajoutez des vêtements pour en avoir de nouvelles.':'Pas encore de tenue possible pour cette saison. Il faut au moins un haut et un bas, ou une robe, dont la fiche indique cette saison.';break}feed.push(o);h+=card(o,feed.length-1)}
+  const moi=st.mode==='moi',extra=moi?IDEES.filter(v=>!(prof.genre==='Homme'&&v.fem)):null;
+  for(let i=0;i<n;i++){const s=t[feed.length%t.length],go=o=>compose(p,s,seen,o)||t.map(x=>x!==s&&compose(p,x,seen,o)).find(Boolean),o=go()||moi&&p.length>1&&go({mix:extra})||!feed.length&&go({loose:true});
+    if(!o){$('fend').hidden=false;$('fend').textContent=feed.length?'Vous avez vu toutes les tenues qui vont bien ensemble pour cette saison. Ajoutez des vêtements pour en avoir de nouvelles.':'Pas encore de tenue possible pour cette saison. Il faut au moins deux articles dont la fiche indique cette saison.';break}
+    souvenir(o);feed.push(o);h+=card(o,feed.length-1)}
   $('feed').insertAdjacentHTML('beforeend',h);
 }
 function tenue(){
   if(!ready)return;if(!st.mode)st.mode=can()?'moi':'idees';
   for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===st.mode);
   const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere]):0]);if(x===sig)return;sig=x;
-  feed=[];seen=new Set;$('feed').innerHTML='';$('fend').hidden=true;$('vTenue').scrollTop=0;
-  $('fp').textContent=st.mode==='moi'?'Des tenues composées avec vos vêtements. Faites défiler, il y en a toujours d’autres.':'Des idées dessinées, pour vous inspirer. Touchez « J’aime » : l’appli retient vos goûts et les applique aussi à vos vêtements.';more(8);
+  feed=[];recent=[];seen=new Set(looks.flatMap(l=>pairs(find(l))));$('feed').innerHTML='';$('fend').hidden=true;$('vTenue').scrollTop=0;
+  $('fp').textContent=st.mode==='moi'?'D’abord les tenues possibles avec vos vêtements, puis vos pièces remariées avec des idées à trouver. Jamais deux fois le même haut avec le même bas.':'Des idées dessinées, pour vous inspirer. Touchez « J’aime » : l’appli retient vos goûts et les applique aussi à vos vêtements.';more(8);
 }
 $('vTenue').onscroll=()=>{const e=$('vTenue');if($('fend').hidden&&e.scrollHeight-e.scrollTop-e.clientHeight<1400)more()};
 $('modes').onclick=e=>{const k=e.target.dataset.m;if(k){st.mode=k;draw()}};
@@ -316,7 +333,7 @@ $('qz').onclick=e=>{if(e.target.closest('#zp'))return $('zPhoto').click();const 
 $('qBack').onclick=()=>{st.qi--;quiz()};
 $('qNext').onclick=async()=>{const n=$('z-age');if(n&&!n.checkValidity())return n.reportValidity();if(st.qi<QZ.length-1){st.qi++;$('vQuiz').scrollTop=0;return quiz()}
   const {id,...v}=ans;try{const old=prof.photo;await db.doc('reglages/profil').set(v);if(old!==v.photo)drop(old);prof=v;ans=null;st.qi=0;if(st.pg){st.pg=0;st.view='tenue';draw()}else await go(2)}catch{say("L'enregistrement a échoué. Réessayez.")}};
-const miss=l=>{const n=ready?arr(l.pieces).filter(i=>!items.some(v=>v.id===i)).length:0;return n?`<p class="miss">Look incomplet : il manque ${n} pièce${n>1?'s':''}</p>`:''};
+const miss=l=>{const n=ready?arr(l.pieces).filter(i=>!piece(i)).length:0;return n?`<p class="miss">Look incomplet : il manque ${n} pièce${n>1?'s':''}</p>`:''};
 const cur=()=>st.pg||Math.min(step||1,4);
 // Bandeau de couleurs relevées dans le livre (codes hexadécimaux seulement).
 const sw=l=>{l=arr(l).filter(c=>/^#[0-9a-f]{6}$/i.test(c));return l.length?`<i class="sw">${l.map(c=>`<i style="background:${c}"></i>`).join('')}</i>`:''};
@@ -349,7 +366,7 @@ function grille(){
 function mesLooks(){
   const ls=looks.filter(l=>!st.s||l.saison===st.s);$('ln').hidden=!ready||ls.length>0;
   $('lt').textContent=st.s?'Looks : '+S[st.s].toLowerCase():'Tous mes looks';
-  $('looks').innerHTML=ls.map(l=>`<article><div class="pieces">${board(find(l))}</div>${sw(l.couleurs)}${miss(l)}<h2>${esc(l.nom)}</h2><p>${esc(l.note)}</p><button type="button" class="b" data-del="${esc(l.id)}">${kill===l.id?'Confirmer la suppression':'Supprimer'}</button></article>`).join('');
+  $('looks').innerHTML=ls.map(l=>`<article><div class="pieces">${board(find(l))}</div>${sw(l.couleurs)}${miss(l)}<h2>${esc(l.nom)}</h2>${todo(find(l))}<p>${esc(l.note)}</p><button type="button" class="b" data-del="${esc(l.id)}">${kill===l.id?'Confirmer la suppression':'Supprimer'}</button></article>`).join('');
 }
 $('saison').innerHTML=$('saisonL').innerHTML='<option value="">Toutes saisons</option>'+so;$('lookS').innerHTML=so;
 $('saison').onchange=$('saisonL').onchange=e=>{st.s=e.target.value;draw()};
