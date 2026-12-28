@@ -41,7 +41,7 @@ const db = {
 const assets = {upload: async blob => {
   const id = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
   await tx((d, b) => b.put(blob, id)); show(id, blob); return {id};
-}};
+}, delete: async id => { await tx((d, b) => b.delete(id)); if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } }};
 window.blobUrl = id => urls[id] || '';
 window.claude = {use: async n => ({db, assets})[n] || null};
 

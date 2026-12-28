@@ -23,6 +23,10 @@ main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 #modes{display:flex;gap:8px;margin-bottom:6px}#modes button{flex:1;border:1.5px solid var(--k);background:#fff;border-radius:99px;font-weight:700;padding:0 10px}#modes [aria-pressed=true]{background:var(--k);color:#fff}
 #feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:34px 28px;margin-top:14px}
 #feed article{content-visibility:auto;contain-intrinsic-size:auto 520px}#feed .r{margin-top:0;justify-content:center;flex-wrap:nowrap}#feed .on{background:var(--g)}
+.solo header,.solo nav{display:none}.solo .scr{padding:max(28px,calc(env(safe-area-inset-top) + 20px)) max(24px,calc(50% - 230px)) max(28px,env(safe-area-inset-bottom))}.solo #msg{padding-top:max(16px,env(safe-area-inset-top))}
+.solo #vQuiz{display:flex;flex-direction:column}.solo #vQuiz h2{font-size:36px}.solo #vQuiz>.r{margin-top:auto;padding-top:28px;flex-direction:column;align-items:stretch}.solo #vQuiz>.r button{min-height:52px;border-radius:99px}.solo #vQuiz>.r button:not(.go){border-color:transparent}
+#zp{display:block;width:132px;height:132px;border-radius:50%;border:1.5px dashed #999;background:#fafafa;margin:26px auto 8px;padding:0;overflow:hidden;font-size:14px;font-weight:500}#zp img,#moi img{width:100%;height:100%;object-fit:cover;display:block}#zp.ok{border:0}
+#moi{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--g);padding:0;overflow:hidden;font-weight:700}#titre{flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.chips button{border:1.5px solid #bbb;background:#fff;border-radius:99px;padding:0 16px;font-weight:500;display:flex;align-items:center;gap:8px}.chips [aria-pressed=true]{border-color:var(--k);background:var(--k);color:#fff}.chips i{width:20px;height:20px;border-radius:50%;border:1px solid #0003}
 #bar{height:6px;background:var(--l);border-radius:9px;margin-bottom:22px;overflow:hidden}#bar i{display:block;height:100%;background:var(--k)}
 #qz label{display:block;font-weight:500;margin-top:14px;max-width:420px}
@@ -50,8 +54,8 @@ input:not([type=checkbox]),dialog select,#cats select{width:100%;min-height:44px
 details{border:1.5px solid #bbb;border-radius:8px;padding:0 12px}summary{line-height:44px;cursor:pointer}
 .r{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;align-items:center}details .r{margin:0 0 8px}.r label{margin:0;display:flex;gap:8px;align-items:center;min-height:44px}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{color:#a3142b;font-weight:500}
-</style></head><body>
-<header><h1 id="titre">Mon dressing</h1><select id="saison" aria-label="Saison"></select></header>
+</style></head><body class="solo">
+<header><button type="button" id="moi" aria-label="Mon profil"></button><h1 id="titre">Mon dressing</h1><select id="saison" aria-label="Saison"></select></header>
 <p id="inst" hidden>Installez d’abord l’appli : dans Safari, touchez Partager, puis « Sur l’écran d’accueil ». Photographiez ensuite depuis l’appli : ce que vous ajoutez dans Safari n’y apparaîtra pas.</p>
 <p id="msg" role="status">Ouverture du dressing…</p>
 <main>
@@ -67,6 +71,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <button type="button" data-k="dressing"><svg class="i" viewBox="0 0 24 24"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 15h6v5H4zM14 15h6v5h-6z"/></svg>Vêtements</button>
 <button type="button" id="add"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter</button>
 <button type="button" data-k="looks"><svg class="i" viewBox="0 0 24 24"><path d="M12 20S3 14.500 3 8.800A4.700 4.700 0 0 1 12 7a4.700 4.700 0 0 1 9 1.800C21 14.500 12 20 12 20z"/></svg>Looks</button></nav>
+<input id="zPhoto" type="file" accept="image/*" hidden>
 <input id="fPhoto" type="file" accept="image/*" multiple hidden>
 <dialog id="dlg" aria-labelledby="dt"><form id="form"><h2 id="dt"></h2>
 <img id="fImg" alt="">
@@ -263,18 +268,20 @@ $('edb').onclick=e=>{const b=e.target.closest('[data-id]');if(b){ed.cur=b.datase
 $('plus').onclick=e=>{const x=e.target.dataset.p;if(x){ed.add=x;ed.cur='';edraw()}};
 $('alt').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const v=items.find(x=>x.id===b.dataset.x),i=ed.ps.findIndex(x=>x.id===ed.cur);if(i<0)v&&ed.ps.push(v);else v?ed.ps.splice(i,1,v):ed.ps.splice(i,1);ed.cur=ed.add='';edraw()};
 // ---- Quiz
-const QZ=[{t:'Faisons connaissance',p:'Ces réponses servent à choisir vos tenues.',f:[['prenom','Votre prénom','text'],['age','Votre âge','number']]},
- {t:'Les looks sont pour',k:'genre',o:['Femme','Homme','Les deux']},{t:'Quel est votre style ?',p:'Choisissez-en un ou plusieurs.',k:'styles',o:Object.keys(STY),n:1},{t:'Vous vous habillez surtout pour',p:'Plusieurs réponses possibles.',k:'occasions',o:['Travail','Études','Week-end','Soirées','Sport','Voyages'],n:1},
+const QZ=[{t:'Bienvenue dans votre dressing',p:'Faisons connaissance pour choisir vos tenues.',f:[['prenom','Votre prénom','text'],['age','Votre âge','number']]},
+ {t:'Les looks sont pour',k:'genre',o:['Femme','Homme','Les deux']},{t:'Quel est votre style ?',p:'Choisissez-en un ou plusieurs.',k:'styles',o:Object.keys(STY),n:1},{t:'Vous vous habillez surtout pour',p:'Plusieurs réponses possibles.',k:'occasions',o:['Travail','Études','Week-end','Soirées','Sport','Voyages'],n:1},
  {t:'Les couleurs que vous aimez',p:'Elles reviendront plus souvent.',k:'aime',o:O.couleur,n:1,c:1},{t:'Les couleurs à éviter',p:'Elles sortiront le moins possible.',k:'evite',o:O.couleur,n:1,c:1},{t:'Vos bijoux',k:'bijoux',o:['Doré','Argenté','Les deux','Peu de bijoux']}];
 let ans=null;
 function quiz(){ans||={...prof};const z=QZ[st.qi];$('bar').firstChild.style.width=(st.qi+1)/QZ.length*100+'%';$('qt').textContent=z.t;$('qp').textContent=z.p||'';
-  $('qz').innerHTML=z.f?z.f.map(([k,l,t])=>`<label>${l}<input id="z-${k}" data-k="${k}" type="${t}" ${t==='number'?'min="5" max="110" inputmode="numeric"':'maxlength="40" autocomplete="given-name"'} value="${esc(ans[k])}"></label>`).join(''):`<div class="chips" role="group" aria-label="${z.t}">${z.o.map(x=>`<button type="button" data-v="${x}" aria-pressed="${z.n?arr(ans[z.k]).includes(x):ans[z.k]===x}">${z.c?`<i style="background:${HEX[x]}"></i>`:''}${x}</button>`).join('')}</div>`;
-  $('qBack').hidden=!st.qi;$('qNext').textContent=st.qi===QZ.length-1?'Terminer le quiz':'Continuer';$('qSkip').hidden=!!st.pg}
+  $('qz').innerHTML=z.f?`<button type="button" id="zp" class="${ans.photo?'ok':''}" aria-label="${ans.photo?'Changer ma photo':'Ajouter ma photo'}">${ans.photo?`<img src="${src({photo:ans.photo})}" alt="">`:'<svg class="i" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>Ma photo'}</button>`+z.f.map(([k,l,t])=>`<label>${l}<input id="z-${k}" data-k="${k}" type="${t}" ${t==='number'?'min="5" max="110" inputmode="numeric"':'maxlength="40" autocomplete="given-name"'} value="${esc(ans[k])}"></label>`).join(''):`<div class="chips" role="group" aria-label="${z.t}">${z.o.map(x=>`<button type="button" data-v="${x}" aria-pressed="${z.n?arr(ans[z.k]).includes(x):ans[z.k]===x}">${z.c?`<i style="background:${HEX[x]}"></i>`:''}${x}</button>`).join('')}</div>`;
+  $('qBack').hidden=!st.qi;$('qNext').textContent=st.qi===QZ.length-1?'Terminer le quiz':'Continuer';$('qSkip').textContent=st.pg?'Annuler':'Plus tard'}
 $('qz').oninput=e=>{ans[e.target.dataset.k]=e.target.value.trim()};
-$('qz').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v,z=QZ[st.qi];if(!v)return;ans[z.k]=z.n?(arr(ans[z.k]).includes(v)?ans[z.k].filter(x=>x!==v):[...arr(ans[z.k]),v]):v;if(z.k==='aime')ans.evite=arr(ans.evite).filter(x=>x!==v);if(z.k==='evite')ans.aime=arr(ans.aime).filter(x=>x!==v);quiz()};
+const drop=id=>{if(id)assets?.delete(id).catch(()=>{})};
+$('zPhoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ans)return;if(!assets)return say("L'ajout de photo n'est pas disponible dans cette vue.");try{const {id}=await assets.upload(await shrink(f));if(ans.photo!==prof.photo)drop(ans.photo);ans.photo=id;quiz()}catch{say('Cette photo est illisible. Essayez-en une autre.')}};
+$('qz').onclick=e=>{if(e.target.closest('#zp'))return $('zPhoto').click();const v=e.target.closest('[data-v]')?.dataset.v,z=QZ[st.qi];if(!v)return;ans[z.k]=z.n?(arr(ans[z.k]).includes(v)?ans[z.k].filter(x=>x!==v):[...arr(ans[z.k]),v]):v;if(z.k==='aime')ans.evite=arr(ans.evite).filter(x=>x!==v);if(z.k==='evite')ans.aime=arr(ans.aime).filter(x=>x!==v);quiz()};
 $('qBack').onclick=()=>{st.qi--;quiz()};
 $('qNext').onclick=async()=>{const n=$('z-age');if(n&&!n.checkValidity())return n.reportValidity();if(st.qi<QZ.length-1){st.qi++;$('vQuiz').scrollTop=0;return quiz()}
-  const {id,...v}=ans;try{await db.doc('reglages/profil').set(v);prof=v;ans=null;st.qi=0;if(st.pg){st.pg=0;st.view='tenue';draw()}else await go(2)}catch{say("L'enregistrement a échoué. Réessayez.")}};
+  const {id,...v}=ans;try{const old=prof.photo;await db.doc('reglages/profil').set(v);if(old!==v.photo)drop(old);prof=v;ans=null;st.qi=0;if(st.pg){st.pg=0;st.view='tenue';draw()}else await go(2)}catch{say("L'enregistrement a échoué. Réessayez.")}};
 const miss=l=>{const n=ready?arr(l.pieces).filter(i=>!items.some(v=>v.id===i)).length:0;return n?`<p class="miss">Look incomplet : il manque ${n} pièce${n>1?'s':''}</p>`:''};
 const cur=()=>st.pg||Math.min(step||1,4);
 // Bandeau de couleurs relevées dans le livre (codes hexadécimaux seulement).
@@ -294,7 +301,7 @@ function draw(){
   $('saison').value=st.s;for(const b of document.querySelectorAll('#tabs [data-k]'))b.setAttribute('aria-pressed',b.dataset.k===st.view);
   $('titre').style.cssText=prof.prenom?'font-size:22px;white-space:normal':'';$('titre').textContent=prof.prenom?'Dressing de '+prof.prenom:'Mon dressing';
   $('vTenue').hidden=st.view!=='tenue';$('vDressing').hidden=st.view!=='dressing';$('vLooks').hidden=st.view!=='looks';
-  const qz=st.view==='parcours'&&cur()===1;$('vParcours').hidden=st.view!=='parcours'||qz;$('vQuiz').hidden=!qz;
+  const qz=st.view==='parcours'&&cur()===1;document.body.classList.toggle('solo',!ready||qz||st.view==='parcours'&&!st.pg);$('moi').innerHTML=prof.photo?`<img src="${src({photo:prof.photo})}" alt="">`:esc((prof.prenom||'?')[0].toUpperCase());$('vParcours').hidden=st.view!=='parcours'||qz;$('vQuiz').hidden=!qz;
   if(st.view==='tenue')tenue();if(st.view==='parcours')qz?($('qz').firstChild&&ans||quiz()):parcours();
   const list=items.filter(v=>sea(v)&&Object.entries(st.f).every(([k,x])=>!x||v[k]===x));
   $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.coupe].filter(Boolean).join(', '))}</span>${v.img?'':'<span>Détourage en cours ou à refaire</span>'}</button>`).join('');
@@ -309,9 +316,10 @@ $('tabs').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){st.v
 const go=async n=>{try{await db.doc('reglages/parcours').set({pas:n});step=n;st.pg=0;st.view=n<5?'parcours':'tenue';draw()}catch{say("L'enregistrement a échoué. Réessayez.")}};
 $('pAdd').onclick=()=>cur()===3?guide():pick(cur()===2?'inspirations':'palettes');
 $('pNext').onclick=()=>{if(st.pg){st.pg=0;st.view='looks';return draw()}const g=cur(),t=items.find(v=>!v.produit);if(g!==3)return go(g+1);if(t)return open(t.id);if(!items.length)return say('Ajoutez au moins une photo.');go(4)};
-$('qSkip').onclick=$('pLater').onclick=()=>{later=true;st.pg=0;st.view='tenue';draw()};
+$('qSkip').onclick=$('pLater').onclick=()=>{if(ans&&ans.photo!==prof.photo)drop(ans.photo);ans=null;$('qz').innerHTML='';later=true;st.pg=0;st.view='tenue';draw()};
 for(const [i,n] of [['inspi',2],['pals',4],['prof',1]])$(i).onclick=()=>{st.pg=n;st.qi=0;ans=null;$('qz').innerHTML='';st.view='parcours';draw()};
 $('pg').onclick=async e=>{const id=e.target.closest('[data-id]')?.dataset.id;if(!id)return;if(cur()===3)return open(id);const two=cur()===2,v=(two?insp:pals).find(x=>x.id===id);try{await db.doc((two?'inspirations/':'palettes/')+id).update({aime:!v.aime})}catch{say("L'enregistrement a échoué. Réessayez.")}};
+$('moi').onclick=()=>$('prof').click();
 $('cats').innerHTML=Object.entries(D).map(([k,[,l]])=>`<select id="q-${k}" data-f="${k}" aria-label="Filtrer par ${k==='produit'?'article':k}"><option value="">${l}</option>${opts(k)}</select>`).join('');
 const fcut=()=>{const q=$('q-coupe'),l=cuts(st.f.produit);q.innerHTML='<option value="">Toutes les coupes</option>'+op(l);if(!l.includes(st.f.coupe))st.f.coupe='';q.value=st.f.coupe};
 $('cats').onchange=e=>{st.f[e.target.dataset.f]=e.target.value;if(e.target.dataset.f==='produit')fcut();draw()};
