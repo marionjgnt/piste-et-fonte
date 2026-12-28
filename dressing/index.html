@@ -45,7 +45,7 @@ nav button{border:0;background:none;color:#a8a8a8;font-size:13px;padding:4px}nav
 #tip{text-align:center}#tip p{margin:8px auto;max-width:40ch}#tip svg{height:210px;margin-top:14px;fill:#dfe9c6;stroke:var(--k);stroke-width:1.500;stroke-linejoin:round}#tip .fr{fill:none;stroke-width:2.500}
 .sw{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0;border:1px solid var(--l)}.sw i{flex:1}
 .miss{background:var(--g);border-radius:8px;padding:6px 12px;font-weight:700}
-#fImg{display:block;height:150px;max-width:100%;margin:8px auto 0;object-fit:contain}#pg{margin-bottom:20px}.item[aria-pressed=true] img{outline:4px solid var(--g);border-radius:8px}
+#fImg{display:block;height:150px;max-width:100%;margin:8px auto 0;object-fit:contain}#rt{text-align:center}#redo{display:block;margin:6px auto}#fImg.aim{height:min(46vh,380px);cursor:crosshair}#pg{margin-bottom:20px}.item[aria-pressed=true] img{outline:4px solid var(--g);border-radius:8px}
 .none{padding:48px 0;text-align:center;color:#555}
 .b{border:1.5px solid var(--k);background:#fff;border-radius:8px;padding:0 16px;font-weight:700}.go{background:var(--k);color:#fff}
 dialog{max-height:calc(100% - 24px);overflow-y:auto;border:0;border-radius:18px;padding:20px;width:min(460px,calc(100% - 24px));color:var(--k);background:#fff}dialog::backdrop{background:#0009}
@@ -75,7 +75,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <input id="zPhoto" type="file" accept="image/*" hidden>
 <input id="fPhoto" type="file" accept="image/*" multiple hidden>
 <dialog id="dlg" aria-labelledby="dt"><form id="form"><h2 id="dt"></h2>
-<img id="fImg" alt="">
+<img id="fImg" alt=""><p id="rt" role="status"></p><button type="button" class="b" id="redo">Refaire le détourage</button>
 <label>Nom (facultatif)<input id="fNom" maxlength="80"></label>
 <label>Article<select id="fProduit" required></select></label>
 <label>Couleur<select id="fCouleur" required></select></label>
@@ -307,7 +307,7 @@ function draw(){
   const qz=st.view==='parcours'&&cur()===1;document.body.classList.toggle('solo',!ready||qz||st.view==='parcours'&&!st.pg);$('moi').innerHTML=prof.photo?`<img src="${src({photo:prof.photo})}" alt="">`:esc((prof.prenom||'?')[0].toUpperCase());$('vParcours').hidden=st.view!=='parcours'||qz;$('vQuiz').hidden=!qz;
   if(st.view==='tenue')tenue();if(st.view==='parcours')qz?($('qz').firstChild&&ans||quiz()):parcours();
   const list=items.filter(v=>sea(v)&&Object.entries(st.f).every(([k,x])=>!x||v[k]===x));
-  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.coupe].filter(Boolean).join(', '))}</span>${v.img?'':'<span>Détourage en cours ou à refaire</span>'}</button>`).join('');
+  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.coupe].filter(Boolean).join(', '))}</span>${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
   $('gn').hidden=!ready||list.length>0;$('gn').textContent=items.length?'Aucun vêtement avec ces choix.':'Votre dressing est vide. Touchez « Ajouter » pour y mettre un premier vêtement.';
   const ls=looks.filter(l=>!st.s||l.saison===st.s);$('ln').hidden=!ready||ls.length>0;
   $('lt').textContent=st.s?'Looks : '+S[st.s].toLowerCase():'Tous mes looks';
@@ -338,7 +338,7 @@ const sum=()=>$('sSum').textContent=Object.keys(S).filter(k=>$('s-'+k).checked).
 const setCut=x=>{const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
 const F={nom:'fNom',produit:'fProduit',couleur:'fCouleur',coupe:'fCoupe'};
 const read=()=>({superpose:{oui:true,non:false}[$('fSup').value]??null,...Object.fromEntries(Object.entries(F).map(([k,i])=>[k,$(i).value.trim()])),saisons:Object.keys(S).filter(k=>$('s-'+k).checked)});
-function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!form&&!v.produit&&v.article)v={...v,produit:v.article};st.edit=id;const it=items.find(x=>x.id===id);if(it)$('fImg').src=src(it);
+function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!form&&!v.produit&&v.article)v={...v,produit:v.article};st.edit=id;$('dlg').dataset.id=id;const it=items.find(x=>x.id===id);if(it)$('fImg').src=src(it);
   $('fSup').value=v.superpose===true?'oui':v.superpose===false?'non':'';
   setCut(v.produit);
   for(const k in F){const e=$(F[k]),x=v[k]??'';if(e.options&&x&&![...e.options].some(o=>o.value===x))e.add(new Option(x));e.value=x}
@@ -355,7 +355,7 @@ $('fPhoto').onchange=async()=>{const fs=[...$('fPhoto').files],c=dest;let ok=0,b
   $('add').disabled=$('pAdd').disabled=false;say(ok+(ok>1?' photos ajoutées':' photo ajoutée')+(bad?`, ${bad} en échec : réessayez avec celles-ci`:'')+'.');
   if(c==='vetements'&&last){if(st.view!=='parcours'||cur()!==3)st.view='dressing';draw();open(last)}};
 $('dlg').onclose=()=>{if(!$('dlg').open)st.edit=null}; // la fiche suivante peut déjà être ouverte
-async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return await new Promise((y,n)=>c.toBlob(b=>b?y(b):n(),'image/jpeg',.9))}finally{URL.revokeObjectURL(u)}}
+async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;await new Promise((y, n) => { i.onload = y; i.onerror = () => n(Error('photo illisible')); i.src = u; });const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);return await new Promise((y,n)=>c.toBlob(b=>b?y(b):n(),'image/jpeg',.9))}finally{URL.revokeObjectURL(u)}}
 $('form').onsubmit=async e=>{e.preventDefault();const id=st.edit,v=read(),err=t=>$('ferr').textContent=t;err('');
   if(!v.saisons.length){$('sList').open=true;return err('Cochez au moins une saison.')}
   v.nom||=(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase();$('ok').disabled=true;
