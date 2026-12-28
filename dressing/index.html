@@ -391,14 +391,14 @@ $('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr
 for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opts(k);
 $('fSaisons').innerHTML=Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
 const sum=()=>$('sSum').textContent=Object.keys(S).filter(k=>$('s-'+k).checked).map(k=>S[k]).join(', ')||'Choisir…';$('fSaisons').onchange=sum;
-const setCut=x=>{const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;for(const i of ['fMotif','fMatiere']){$(i).required=mm;if(!mm)$(i).value=''}const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
+const setCut=x=>{const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
 const F={nom:'fNom',produit:'fProduit',couleur:'fCouleur',coupe:'fCoupe',motif:'fMotif',matiere:'fMatiere'};
-for(const [i,l] of [['fMotif',MOTIF],['fMatiere',MATIERE]])$(i).innerHTML='<option value="">Choisir…</option>'+op(l);
+$('fMotif').innerHTML='<option value="">Aucun motif (uni)</option>'+op(MOTIF.slice(1));$('fMatiere').innerHTML='<option value="">Choisir…</option>'+op(MATIERE);
 const read=()=>({superpose:{oui:true,non:false}[$('fSup').value]??null,...Object.fromEntries(Object.entries(F).map(([k,i])=>[k,$(i).value.trim()])),saisons:Object.keys(S).filter(k=>$('s-'+k).checked)});
 function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!form&&!v.produit&&v.article)v={...v,produit:v.article};st.edit=id;$('dlg').dataset.id=id;const it=items.find(x=>x.id===id);if(it)$('fImg').src=src(it);
   $('fSup').value=v.superpose===true?'oui':v.superpose===false?'non':'';
   setCut(v.produit);
-  for(const k in F){const e=$(F[k]),x=v[k]??'';if(e.options&&x&&![...e.options].some(o=>o.value===x))e.add(new Option(x));e.value=x}
+  for(const k in F){const e=$(F[k]),x=k==='motif'&&v[k]==='Uni'?'':v[k]??'';if(e.options&&x&&![...e.options].some(o=>o.value===x))e.add(new Option(x));e.value=x}
   for(const k in S)$('s-'+k).checked=arr(v.saisons).includes(k);sum();$('dt').textContent='Fiche du vêtement';$('del').textContent='Supprimer';$('ferr').textContent='';$('sList').open=false;$('dlg').showModal()}
 $('fProduit').onchange=e=>{$('fSup').value='';setCut(e.target.value)};
 let dest='vetements',kind='';const pick=c=>{if(!db||!assets)return say("L'ajout de photo n'est pas disponible dans cette vue.");dest=c;$('fPhoto').value='';$('fPhoto').click()};
@@ -413,7 +413,7 @@ $('fPhoto').onchange=async()=>{const fs=[...$('fPhoto').files],c=dest;let ok=0,b
   if(c==='vetements'&&last){if(st.view!=='parcours'||cur()!==3)st.view='dressing';draw();open(last)}};
 $('dlg').onclose=()=>{if(!$('dlg').open)st.edit=null}; // la fiche suivante peut déjà être ouverte
 async function shrink(f){const u=URL.createObjectURL(f);try{const i=new Image;await new Promise((y, n) => { i.onload = y; i.onerror = () => n(Error('photo illisible')); i.src = u; });const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=i.naturalWidth*k;c.height=i.naturalHeight*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const b=await new Promise((y,n)=>c.toBlob(b=>b?y(b):n(Error('image')),'image/jpeg',.9));c.width=c.height=0;return b}finally{URL.revokeObjectURL(u)}}
-$('form').onsubmit=async e=>{e.preventDefault();const id=st.edit,v=read(),err=t=>$('ferr').textContent=t;err('');
+$('form').onsubmit=async e=>{e.preventDefault();const id=st.edit,v=read(),err=t=>$('ferr').textContent=t;err('');if(tissu(v.produit))v.motif||='Uni';
   if(!v.saisons.length){$('sList').open=true;return err('Cochez au moins une saison.')}
   v.nom||=(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase();$('ok').disabled=true;
   const was=items.find(x=>x.id===id)?.produit;
