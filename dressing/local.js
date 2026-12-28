@@ -80,7 +80,11 @@ function peel(m, d, w, h) {
   const todo = new Int32Array(m.length), out = new Uint8Array(m.length); let top = 0, area = 0, cut = 0;
   for (let i = 0; i < m.length; i++) if (m[i] <= .35) { out[i] = 1; todo[top++] = i; } else area++;
   const isBg = i => { const k = bin(i), B = bg[k] / b, F = fg[k] / f; return B > 1e-4 && F < B * .15; };
-  while (top) { const p = todo[--top], x = p % w; for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < m.length && !out[q] && isBg(q)) { out[q] = 1; cut++; todo[top++] = q; } }
+  // Fond uni (photo de boutique) : un voile de la couleur du fond, là où le modèle hésite, est retiré aussi.
+  const rim = []; for (let x = 0; x < w; x += 3) rim.push(x, (h - 1) * w + x); for (let y = 0; y < h; y += 3) rim.push(y * w, y * w + w - 1);
+  const med = c => rim.map(i => d[i * 4 + c]).sort((a, b) => a - b)[rim.length >> 1], M = [med(0), med(1), med(2)], gap = i => Math.hypot(d[i * 4] - M[0], d[i * 4 + 1] - M[1], d[i * 4 + 2] - M[2]);
+  const flat = rim.filter(i => gap(i) < 18).length > rim.length * .8, veil = i => flat && m[i] < .85 && gap(i) < 40;
+  while (top) { const p = todo[--top], x = p % w; for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < m.length && !out[q] && (isBg(q) || veil(q))) { out[q] = 1; cut++; todo[top++] = q; } }
   if (cut > area * .4) return; // trop retiré : le vêtement ressemble au fond, on garde le premier masque
   const o = m.slice(); for (let i = 0; i < m.length; i++) if (out[i]) o[i] = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; let t = 0, n = 0; for (let Y = Math.max(0, y - 1); Y <= Math.min(h - 1, y + 1); Y++) for (let X = Math.max(0, x - 1); X <= Math.min(w - 1, x + 1); X++) { t += o[Y * w + X]; n++; } m[i] = t / n; }
@@ -105,7 +109,8 @@ async function cutout(blob, point) {
   for (let i = 0; i < m.length; i++) { const a = Math.max(0, Math.min(255, (m[i] - .35) * 255 / .3)); px.data[i * 4 + 3] = a; if (a > 40) { const X = i % w, Y = (i - X) / w; if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y; } }
   if (r - l < 10 || b - t < 10) throw Error('vêtement non repéré');
   x.putImageData(px, 0, 0); const o = document.createElement('canvas'); o.width = r - l + 1; o.height = b - t + 1; o.getContext('2d').drawImage(c, l, t, o.width, o.height, 0, 0, o.width, o.height);
-  return new Promise((ok, no) => o.toBlob(z => z ? ok(z) : no(Error('image')), 'image/png'));
+  const png = await new Promise((ok, no) => o.toBlob(z => z ? ok(z) : no(Error('image')), 'image/png'));
+  c.width = c.height = o.width = o.height = 0; return png; // libère la mémoire tout de suite (limite d'iOS)
 }
 async function make(p, point) {
   const v = docs[p], blob = await req((await opening).transaction('blobs').objectStore('blobs').get(v.photo)), out = await cutout(blob, point);
@@ -116,7 +121,7 @@ async function work() {
   while (wait.length) {
     const p = wait.shift(), v = docs[p]; if (!v?.photo || v.img) continue;
     try { const id = await make(p), im = document.getElementById('fImg'); if (id && document.getElementById('dlg')?.dataset.id === p.slice(10)) im.src = urls[id]; }
-    catch (e) { console.warn('Détourage impossible', p, e); state[p] = navigator.onLine ? 'Fond à enlever : touchez, puis « Refaire »' : 'Fond à enlever : il faut du réseau la première fois'; fire('vetements'); }
+    catch (e) { console.warn('Détourage impossible', p, e); state[p] = e?.name === 'QuotaExceededError' ? 'Stockage du téléphone plein' : navigator.onLine ? 'Fond à enlever : touchez, puis « Refaire »' : 'Fond à enlever : il faut du réseau la première fois'; fire('vetements'); }
   }
   busy = false;
 }
