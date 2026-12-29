@@ -1,4 +1,4 @@
-// Mon dressing : fonctionne hors connexion ; prend la dernière version dès qu'il y a du réseau.
+// DressYou : fonctionne hors connexion ; prend la dernière version dès qu'il y a du réseau.
 const SHELL = 'md-1', LIBS = 'md-libs-2';
 const FILES = ['./', 'index.html', 'local.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'}))))); });

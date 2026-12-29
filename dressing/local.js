@@ -1,4 +1,4 @@
-// Mon dressing, version téléphone : vêtements, photos et looks sont gardés dans ce téléphone (IndexedDB).
+// DressYou, version téléphone : vêtements, photos et looks sont gardés dans ce téléphone (IndexedDB).
 // Fournit à la page les mêmes fonctions de stockage que la version Claude. Rien n'est envoyé en ligne.
 {
 // Détourage sur l'appareil : MediaPipe Interactive Segmenter (Apache 2.0), modèle léger prévu pour les mobiles.
@@ -134,7 +134,7 @@ navigator.storage?.persist?.();
 // Sauvegarde : un seul fichier = 4 octets (taille de l'en-tête) + en-tête JSON + images à la suite.
 async function save() {
   const bl = await all('blobs'), head = new TextEncoder().encode(JSON.stringify({v: 1, docs, blobs: bl.map(([id, b]) => ({id, type: b.type, size: b.size}))}));
-  const d = new Date(), name = `mon-dressing-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.dressing`;
+  const d = new Date(), name = `dressyou-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.dressing`;
   const f = new File([new Uint32Array([head.length]), head, ...bl.map(x => x[1])], name, {type: 'application/octet-stream'});
   if (/iPhone|iPad|Android/.test(navigator.userAgent) && navigator.canShare?.({files: [f]})) {
     try { return await navigator.share({files: [f]}); } catch (e) { if (e.name === 'AbortError') return; }
@@ -153,7 +153,7 @@ addEventListener('DOMContentLoaded', () => {
   const $ = i => document.getElementById(i), say = t => $('bk').textContent = t;
   $('bSave').onclick = () => save().catch(() => say('La sauvegarde a échoué. Réessayez.'));
   $('bLoad').onclick = () => $('bFile').click();
-  $('bFile').onchange = e => { const f = e.target.files[0]; if (f) restore(f).catch(() => say("Ce fichier n'est pas une sauvegarde complète de Mon dressing. Rien n'a été changé.")); };
+  $('bFile').onchange = e => { const f = e.target.files[0]; if (f) restore(f).catch(() => say("Ce fichier n'est pas une sauvegarde complète de DressYou. Rien n'a été changé.")); };
   // Refaire la découpe : la photo d'origine revient, on touche le vêtement.
   const im = $('fImg'), note = t => $('rt').textContent = t, P = () => 'vetements/' + $('dlg').dataset.id; let aim = false;
   new MutationObserver(() => { aim = false; im.classList.remove('aim'); note(''); $('redo').hidden = !docs[P()]?.photo; }).observe($('dlg'), {attributes: true, attributeFilter: ['open']});
