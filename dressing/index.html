@@ -362,12 +362,13 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
-    for(const v of ps)if(role0(v)!=='petit'){if(last.includes(v.id))x.n-=['haut','bas','robe'].includes(role0(v))?7:role0(v)==='dessus'?3:1;else if(lately.includes(v.id))x.n-=1.6;if(lately.includes(v.produit+v.couleur)||role0(v)!=='chaussures'&&lately.includes(v.produit))x.n-=.7}
+    for(const v of ps)if(role0(v)==='petit'){if(last.includes(v.id))x.n-=3;else if(lately.includes(v.id))x.n-=1} // les accessoires tournent aussi
+    else{if(last.includes(v.id))x.n-=['haut','bas','robe'].includes(role0(v))?7:role0(v)==='dessus'?3:1;else if(lately.includes(v.id))x.n-=1.6;if(lately.includes(v.produit+v.couleur)||role0(v)!=='chaussures'&&lately.includes(v.produit))x.n-=.7}
     if(x.n>bn){bn=x.n;best={ps,s,why:x.why,occ:x.occ}}
   }
   if(best)vus.push(best.ps);return best;
 }
-const souvenir=o=>recent.push(o.ps.filter(v=>role0(v)!=='petit').flatMap(v=>[v.id,v.produit,v.produit+v.couleur]));
+const souvenir=o=>recent.push(o.ps.flatMap(v=>role0(v)==='petit'?[v.id]:[v.id,v.produit,v.produit+v.couleur]));
 
 const so=Object.entries(S).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 // Planche : [gauche, haut, largeur, hauteur] en % ; les petits accessoires descendent à gauche.
@@ -390,8 +391,8 @@ const raison=o=>`Pour ${({printemps:'le printemps',ete:'l’été',automne:'l’
 const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p class="todo"><b>À trouver</b> ${esc(lis(l.map(v=>(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase())))} (dessin)</p>`:''};
 // ---- Pile à valider : un look à la fois. À droite il entre dans Looks, à gauche on dit quels articles ne vont pas ensemble.
 let carte=null,dire=false,regles=[],tour=0,busy=false,dernier=[],vu='';
-// À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé n'est plus montré.
-const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
+// À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé, ou qui réunit deux articles notés « ne matche pas », n'est plus montré.
+const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
 const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l};
 const sortir=o=>o?.tard?garderT(plus.filter(x=>!memeT(x,o.tard))):null;
 const vusLooks=()=>[...looks.map(find),...tards().map(x=>x.p.map(piece))].filter(l=>l.length);
