@@ -278,7 +278,7 @@ function note(ps,s,occ){
   const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
   return {n:n+Math.random()*3,clash,melange:kinds.length>1,why,occ:ok>1?occ:''};
 }
-// Un look n'est nouveau que si au moins 2 pièces changent VRAIMENT par rapport à chaque look déjà montré ou gardé.
+// Un look n'est nouveau que si au moins 3 pièces changent VRAIMENT (demande du 29/12/2026) par rapport à chaque look déjà montré ou gardé.
 // Deux pièces qui se ressemblent à l'œil (deux jeans bleus, deux pulls noirs) comptent comme la même pièce.
 const TEINTE=Object.fromEntries(Object.entries({'bleu clair':['Bleu clair','Bleu ciel','Bleu pastel'],'bleu foncé':['Bleu foncé','Bleu marine','Bleu brut'],blanc:['Blanc','Écru'],beige:['Beige','Camel'],rouge:['Rouge','Bordeaux'],kaki:['Kaki','Vert olive'],'vert clair':['Vert sauge','Vert pastel'],rose:['Rose','Rose pastel','Vieux rose'],lilas:['Lilas','Mauve','Violet','Violet pastel','Violet lavande'],fuchsia:['Fuchsia','Rose framboise'],'vert vif':['Vert pomme','Vert citron'],prune:['Prune','Aubergine'],gris:['Gris','Gris perle'],marron:['Marron','Marron moyen','Marron foncé']}).flatMap(([t,l])=>l.map(c=>[c,t])));
 // Deux jeans ou pantalons bleus se ressemblent, même l'un clair et l'autre brut ; pour les autres articles, clair et foncé sont distincts.
@@ -286,9 +286,16 @@ const teinte=v=>{const t=TEINTE[v.couleur]||v.couleur;return ['Jean','Pantalon']
 const GENRE={Pantalon:'pantalon',Jean:'pantalon',Pull:'pull','Pull col roulé':'pull',Sweat:'pull',Chemise:'chemise',Chemisier:'chemise',Blouse:'chemise','T-shirt':'tee',Top:'tee',Body:'tee',Débardeur:'tee',Polo:'tee',Veste:'veste',Blazer:'veste',Blouson:'veste',Manteau:'manteau',Trench:'manteau'};
 const memeAllure=(a,b)=>a.id===b.id||role0(a)===role0(b)&&(GENRE[a.produit]||a.produit)===(GENRE[b.produit]||b.produit)&&teinte(a)===teinte(b)&&(a.motif||'Uni')===(b.motif||'Uni')&&(role0(a)!=='chaussures'||a.coupe===b.coupe);
 const grandes=ps=>ps.filter(v=>['haut','bas','robe','dessus','chaussures'].includes(role0(v)));
+// Pièces comptées pour comparer deux looks : les grandes, le sac et la cape. Bijoux, ceinture, bonnet… ne comptent pas.
+const comptees=ps=>ps.filter(v=>['haut','bas','robe','dessus','chaussures','sac'].includes(role0(v))||v.produit==='Cape'), poidsL=l=>l.reduce((t,v)=>t+(role0(v)==='robe'?2:1),0);
+// Il en faut 3 ; si un look n'a que 2 pièces, les 2 doivent changer. Autour d'un article imposé, toutes les autres pièces changent, jusqu'à 3.
+function exige(a,b,avec){
+  const m=Math.min(poidsL(comptees(a)),poidsL(comptees(b))),w=avec&&b.some(v=>v.id===avec.id)?poidsL(comptees([avec])):0;
+  return w?Math.max(2,Math.min(3,m-w)):Math.min(3,m);
+}
 // Nombre de vraies pièces qui changent. Ajouter ou retirer une pièce ne compte pas ; une robe remplace un haut et un bas. Même haut + même bas, ou même robe : 0.
 function change(a,b,memeRobe){ // memeRobe : on cherche exprès des looks autour d'une même robe
-  a=grandes(a);b=grandes(b);const poids=l=>l.reduce((t,v)=>t+(role0(v)==='robe'?2:1),0),pris=new Set,com=[];
+  a=comptees(a);b=comptees(b);const poids=poidsL,pris=new Set,com=[];
   for(const v of a){const w=b.find(x=>!pris.has(x)&&memeAllure(v,x));if(w){pris.add(w);com.push(v)}}
   const m=x=>com.some(v=>role0(v)===x);if(m('robe')&&!memeRobe||m('haut')&&m('bas'))return 0;
   return Math.min(poids(a),poids(b))-poids(com);
@@ -324,7 +331,8 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
   const capes=g('petit').filter(v=>v.produit==='Cape'),TETE=['Chapeau','Bonnet','Cagoule'];
   const portes=new Set(looks.flatMap(l=>arr(l.pieces))),serre=avec?.produit==='Ceinture'||Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
-  for(let t=0;t<400;t++){vise=t%2&&visables.length?one(visables):null;
+  for(let t=0;t<400||!best&&t<3000;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
+    vise=t%2&&visables.length?one(visables):null;
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<.22),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&Math.random()<.25?one(capes):null; // la cape se porte à la place d'une veste ou d'un manteau
     if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id&&!(estPull(v)&&estPull(a)));ps.push(a,pick('bas'));if(s!=='ete'&&im!=='dessus'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
     const tops=ps.filter(v=>role0(v)==='haut').length;
@@ -333,12 +341,12 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
     if(interdit(ps))continue;
     {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'||v===avec));if(l.length)ps.push(one(l))}
-    const ecart=vus.reduce((m,x)=>m<2?m:Math.min(m,change(ps,x,!!avec)),9);if(ecart<2)continue;
+    let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const kinds=Object.keys(choix).sort(()=>Math.random()-.5).sort((a,b)=>im==='petit'&&(b===avec.produit)-(a===avec.produit)||(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if(TETE.includes(k)&&ps.some(v=>TETE.includes(v.produit)))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit||v===avec));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
-    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(ecart>2)x.n+=4; // 3 pièces différentes, c'est mieux que 2
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
@@ -380,7 +388,9 @@ function suivant(){
   const p=pool(),av=p.find(v=>v.id===st.avec);if(!av)st.avec='';
   let t=st.s?[st.s]:Object.keys(S);if(av){const ok=Object.keys(S).filter(x=>okay(av,x)),ici=t.filter(x=>ok.includes(x));t=ici.length?ici:ok}
   const s=t[tour%t.length],go=x=>x&&compose(p,x,[...vusLooks(),dernier].filter(l=>l.length),{avec:av});
-  carte=go(s)||t.filter(x=>x!==s).map(go).find(Boolean)||null;if(carte)souvenir(carte);dire=false;poser();
+  carte=go(s)||t.filter(x=>x!==s).map(go).find(Boolean)||null;
+  if(!carte&&dernier.length){dernier=[];carte=t.map(go).find(Boolean)||null} // le look tout juste refusé ne bloque pas s'il ne reste que ça
+  if(carte)souvenir(carte);dire=false;poser();
 }
 const noms=ps=>ps.map((v,i)=>v.nom+(ps.some((x,j)=>j!==i&&x.nom===v.nom)?` (${ps.slice(0,i+1).filter(x=>x.nom===v.nom).length})`:''));
 function poser(){
@@ -413,7 +423,7 @@ async function refuser(l){
   const o=carte;
   if(l.length){const p={...accords};for(const x of l)p[cle(x.a,x.b)]=x.m;await db.doc('reglages/accords').set({paires:p});accords=p}
   if(!l.some(x=>x.m==='non')){const f=[...refus,grandes(o.ps).map(v=>v.id).join(',')];await db.doc('reglages/refus').set({liste:f});refus=f;if(!l.length)learn(o.ps,-1)}
-  await sortir(o);tour++;say(l.length?'C’est noté, je m’en souviendrai.':'Look refusé.');suivant();
+  await sortir(o);dernier=o.ps;tour++;say(l.length?'C’est noté, je m’en souviendrai.':'Look refusé.');suivant();
 }
 async function passer(){
   if(busy||!carte||dire)return;const o=carte,n=tards().length;if(o.tard&&n<2)return say('C’est le seul look à traiter plus tard.');
