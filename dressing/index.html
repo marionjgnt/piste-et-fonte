@@ -343,16 +343,18 @@ let evDe=null,evS=new Set;const evite=(a,b)=>{if(evDe!==eviter){evDe=eviter;evS=
 const estPull=v=>GENRE[v.produit]==='pull'; // pull, pull col roulé, sweat
 // Pas de foulard sur un pull col roulé ou à col montant (case de la fiche), sauf accord donné entre ces deux articles.
 const colHaut=v=>v.produit==='Pull col roulé'||v.col===true, colPris=ps=>paires(ps).some(([a,b])=>(a.produit==='Foulard'&&colHaut(b)||b.produit==='Foulard'&&colHaut(a))&&accord(a,b)!=='oui');
+// Jamais deux pulls l'un sur l'autre : pull, col roulé, sweat ET pull sans manches, même notés superposables.
+const deuxPulls=ps=>ps.filter(enPull).length>1;
 function interdit(ps){
   if(colPris(ps))return true;
-  if(ps.filter(estPull).length>1)return true; // jamais deux pulls l'un sur l'autre, même notés superposables
+  if(deuxPulls(ps))return true;
   for(const [a,b] of paires(ps)){const k=accord(a,b);if(k==='non')return true;
     if(k!=='oui'&&[a.produit,b.produit].sort().join()==='Blazer,Robe')return true} // pas de blazer sur une robe, sauf accord donné
   // Look refusé sans explication : il ne revient pas, ni sa copie à une pièce près.
   const ids=grandes(ps).map(v=>v.id);return refus.some(l=>{const o=l.split(','),n=o.filter(i=>ids.includes(i)).length;return n>1&&Math.min(o.length,ids.length)-n<2||n===o.length&&n===ids.length});
 }
 // Looks de base (demande du 29/12/2026). Hiver : un pull, parfois un haut dessous, et un manteau. Automne : plutôt un pull et une veste moins chaude.
-const SM=['Pull sans manches','Gilet'], enPull=v=>estPull(v)||v.produit==='Pull sans manches', LOURD=['Manteau','Doudoune'], ML=['T-shirt manches longues','Chemise','Chemisier','Blouse','Pull col roulé'], CHAUD=['Écharpe','Bonnet','Cagoule'];
+const SM=['Pull sans manches','Gilet'], enPull=v=>estPull(v)||v.produit==='Pull sans manches', LOURD=['Manteau','Doudoune'], ML=['T-shirt manches longues','Chemise','Chemisier','Blouse'], CHAUD=['Écharpe','Bonnet','Cagoule'];
 // Été : shorts, jupes et bas fluides, manches courtes, débardeurs et robes, sans superposition. Fluide = case cochée, lin ou mousseline.
 const fluide=v=>v.fluide===true||['Lin','Mousseline'].includes(v.matiere);
 const ete=v=>{const k=role0(v);return k==='bas'?['Short','Bermuda','Jupe'].includes(v.produit)||fluide(v):k==='haut'?['T-shirt','Débardeur','Top','Body','Polo'].includes(v.produit)||fluide(v):true};
@@ -379,12 +381,12 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const leger=k=>{const l=k===im?[]:g(k).filter(s==='ete'?ete:s==='printemps'?fluide:()=>false);return l.length&&Math.random()<(s==='ete'?.9:.35)?parmi(l):pick(k)};
   for(let t=0;t<400||!best&&t<3000;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
     vise=t%3&&visables.length?one(visables):null;reste=vise?[...vise]:[];
-    const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<(s==='ete'?.4:.22)),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&Math.random()<.25?one(capes):null; // la cape se porte à la place d'une veste ou d'un manteau
+    const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<(s==='ete'?.4:.22)),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&!(s==='hiver'&&g('dessus').some(v=>LOURD.includes(v.produit)))&&Math.random()<.25?one(capes):null; // la cape remplace une veste ; en hiver, seulement s'il n'y a aucun manteau
     if(r)ps.push(pick('robe'));else{
       const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true);let a,sous=null;
       if(froid&&pulls.length&&(im!=='haut'||bases.includes(avec))&&(s==='hiver'||im==='haut'||Math.random()<.85)){a=parmi(pulls);if(im==='haut')sous=avec}else a=leger('haut');
       if(!sous&&s!=='ete'&&(enPull(a)||a.superpose)){ // sous un pull sans manches : un haut à manches longues de préférence
-        const nu=a.produit==='Pull sans manches',l=[...bases,...nu?pulls.filter(v=>v.produit==='Pull col roulé'):[]].filter(v=>v.id!==a.id),ml=nu?l.filter(v=>ML.includes(v.produit)):l,c=ml.length?ml:l;
+        const nu=a.produit==='Pull sans manches',l=bases.filter(v=>v.id!==a.id),ml=nu?l.filter(v=>ML.includes(v.produit)):l,c=ml.length?ml:l;
         if(c.length&&(nu||couche||t>=400))sous=parmi(c)}
       if(sous)ps.push(sous);ps.push(a,leger('bas'))}
     // la veste ou le manteau, à côté : toujours en hiver, presque toujours en automne
@@ -465,7 +467,7 @@ const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p 
 // ---- Pile à valider : un look à la fois. À droite il entre dans Looks, à gauche on dit quels articles ne vont pas ensemble.
 let carte=null,dire=false,detail=false,regles=[],tour=0,busy=false,dernier=[],vu='';
 // À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé, ou qui réunit deux articles notés « ne matche pas », n'est plus montré.
-const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
+const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))&&!deuxPulls(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
 const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l};
 const sortir=o=>o?.tard?garderT(plus.filter(x=>!memeT(x,o.tard))):null;
 const vusLooks=()=>[...looks.map(find),...tards().map(x=>x.p.map(piece))].filter(l=>l.length);
