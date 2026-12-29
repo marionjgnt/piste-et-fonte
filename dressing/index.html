@@ -348,7 +348,11 @@ const deuxPulls=ps=>ps.filter(enPull).length>1;
 // Un haut serré ou ajusté se porte seul : rien dessous (il peut, lui, aller sous un pull plus ample).
 const SERRE=['Serrée','Ajustée'], rgH=v=>SM.includes(v.produit)?3:estPull(v)?2:v.superpose===true?1:0;
 const serreDessus=ps=>{const T=ps.filter(v=>role0(v)==='haut');if(T.length<2)return false;const m=Math.max(...T.map(rgH));return T.some(v=>rgH(v)===m&&SERRE.includes(v.coupe)&&T.some(x=>x!==v&&accord(v,x)!=='oui'))};
+// Une seule chose sur la tête, une seule autour du cou ; la cagoule couvre les deux : jamais avec bonnet, chapeau, foulard ou écharpe.
+const TETE=['Chapeau','Bonnet','Cagoule'],COU=['Écharpe','Foulard','Cagoule'];
+const teteCou=ps=>[TETE,COU].some(l=>ps.filter(v=>l.includes(v.produit)).length>1);
 function interdit(ps){
+  if(teteCou(ps))return true;
   if(serreDessus(ps))return true;
   if(colPris(ps))return true;
   if(deuxPulls(ps))return true;
@@ -378,7 +382,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const pick=k=>{if(k===im){reste=reste.filter(c=>!cl(avec).includes(c));return avec}return vise&&g(k).length?parmi(g(k)):tire(k)};
   if(!(has('haut')&&has('bas'))&&!has('robe'))return null;
   const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
-  const capes=g('petit').filter(v=>v.produit==='Cape'),TETE=['Chapeau','Bonnet','Cagoule'],COU=['Écharpe','Foulard'];
+  const capes=g('petit').filter(v=>v.produit==='Cape');
   const portes=new Set(looks.flatMap(l=>arr(l.pieces))),serre=avec?.produit==='Ceinture'||Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
   const couche=Math.random()<.5; // un look sur deux environ a un haut sous le pull (toujours sous un pull sans manches)
   const froid=s==='hiver'||s==='automne';
@@ -404,7 +408,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
     const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
-    for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if([TETE,COU].some(l=>l.includes(k)&&ps.some(v=>l.includes(v.produit))))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec)&&!colPris([...ps,v]));if(l.length)ps.push(one(l))}
+    for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if(teteCou([...ps,{produit:k}]))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec)&&!colPris([...ps,v]));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
     const nev=eviter.length?paires(comptees(ps)).filter(([a,b])=>evite(a,b)).length:0;if(nev>(t<400?0:t<800?1:t<1400?3:5))continue; // de moins en moins strict ; 5 paires au plus, donc jamais 4 grandes pièces d'un même look refusé
     const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette foisif(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
@@ -471,7 +475,7 @@ const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p 
 // ---- Pile à valider : un look à la fois. À droite il entre dans Looks, à gauche on dit quels articles ne vont pas ensemble.
 let carte=null,dire=false,detail=false,regles=[],tour=0,busy=false,dernier=[],vu='';
 // À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé, ou qui réunit deux articles notés « ne matche pas », n'est plus montré.
-const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))&&!deuxPulls(x.p.map(piece))&&!serreDessus(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
+const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))&&!deuxPulls(x.p.map(piece))&&!serreDessus(x.p.map(piece))&&!teteCou(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
 const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l};
 const sortir=o=>o?.tard?garderT(plus.filter(x=>!memeT(x,o.tard))):null;
 const vusLooks=()=>[...looks.map(find),...tards().map(x=>x.p.map(piece))].filter(l=>l.length);
