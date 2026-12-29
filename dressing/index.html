@@ -303,7 +303,7 @@ function note(ps,s,occ){
     for(const x of [v.produit,v.coupe,...cl(v)])n+=(+gouts[x]||0)*.25;
     if(occ&&role0(v)!=='petit'){const [plus,moins]=OCC[occ];if(t.some(x=>plus.includes(x))){ok++;n+=.8}if(t.some(x=>moins.includes(x))){ok-=9;n-=4}}}
   const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
-  return {n:n+Math.random()*3,clash,melange:kinds.length>1||ugg,why,occ:ok>1?occ:''};
+  return {n:n+Math.random()*3,clash,suit,melange:kinds.length>1||ugg,why,occ:ok>1?occ:''};
 }
 // Un look n'est nouveau que si au moins 3 pièces changent VRAIMENT (demande du 29/12/2026) par rapport à chaque look déjà montré ou gardé.
 // Deux pièces qui se ressemblent à l'œil (deux jeans bleus, deux pulls noirs) comptent comme la même pièce.
@@ -358,16 +358,22 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const occ=arr(prof.occasions).length?one(prof.occasions.filter(x=>OCC[x])):'';
   const by={},ide={};for(const v of pool)if(okay(v,s))(by[role0(v)]||=[]).push(v);for(const v of mix||[])if(okay(v,s))(ide[role0(v)]||=[]).push(v);
   const g=k=>by[k]||[],d=k=>['haut','bas','robe','dessus','chaussures'].includes(k)&&ide[k]||[],has=k=>g(k).length||d(k).length,tire=k=>g(k).length&&(!d(k).length||Math.random()<.6)?one(g(k)):one(d(k));
-  const visables=coul.filter(a=>a.filter(c=>pool.some(v=>cl(v).includes(c))).length>1);let vise=null;const pick=k=>{if(k===im)return avec;const l=vise?g(k).filter(v=>cl(v).some(c=>vise.includes(c))):[];return l.length?one(l):tire(k)}; // un tirage sur deux vise un accord de couleurs
+  // Palettes visées : la taille change d'un look à l'autre (2, 3 ou 4 couleurs) et chaque pièce tirée apporte de préférence une couleur qui manque encore.
+  const dispoC=new Set(pool.filter(v=>okay(v,s)).flatMap(cl)),dedans=(v,a)=>cl(v).every(c=>a.includes(c)||NEU.includes(c)),permis=coul.filter(a=>!im||im==='petit'||dedans(avec,a)&&cl(avec).some(c=>a.includes(c)));
+  const pleins={};for(const n of [2,3,4]){const l=permis.filter(a=>a.length===n&&a.every(c=>dispoC.has(c)));if(l.length)pleins[n]=l}
+  const tailles=Object.keys(pleins).map(Number),autres=tailles.filter(n=>n!==tailleP),cible=one(autres.length&&Math.random()<.6?autres:tailles),visables=pleins[cible]||permis.filter(a=>a.filter(c=>dispoC.has(c)).length>1);
+  let vise=null,reste=[];
+  const parmi=l=>{if(!vise||!l.length)return one(l);const a=l.filter(v=>dedans(v,vise)&&cl(v).some(c=>reste.includes(c))),b=a.length?a:l.filter(v=>dedans(v,vise)),v=one(b.length?b:l);reste=reste.filter(c=>!cl(v).includes(c));return v};
+  const pick=k=>{if(k===im){reste=reste.filter(c=>!cl(avec).includes(c));return avec}return vise&&g(k).length?parmi(g(k)):tire(k)};
   if(!(has('haut')&&has('bas'))&&!has('robe'))return null;
   const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
   const capes=g('petit').filter(v=>v.produit==='Cape'),TETE=['Chapeau','Bonnet','Cagoule'],COU=['Écharpe','Foulard'];
   const portes=new Set(looks.flatMap(l=>arr(l.pieces))),serre=avec?.produit==='Ceinture'||Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
   const couche=Math.random()<.5; // un look sur deux environ a un haut sous le pull (toujours sous un pull sans manches)
-  const froid=s==='hiver'||s==='automne',parmi=l=>{const c=vise?l.filter(v=>cl(v).some(x=>vise.includes(x))):[];return one(c.length?c:l)};
+  const froid=s==='hiver'||s==='automne';
   const leger=k=>{const l=k===im?[]:g(k).filter(s==='ete'?ete:s==='printemps'?fluide:()=>false);return l.length&&Math.random()<(s==='ete'?.9:.35)?parmi(l):pick(k)};
   for(let t=0;t<400||!best&&t<3000;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
-    vise=t%2&&visables.length?one(visables):null;
+    vise=t%3&&visables.length?one(visables):null;reste=vise?[...vise]:[];
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<(s==='ete'?.4:.22)),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&Math.random()<.25?one(capes):null; // la cape se porte à la place d'une veste ou d'un manteau
     if(r)ps.push(pick('robe'));else{
       const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true);let a,sous=null;
@@ -382,24 +388,25 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     if(has('chaussures'))ps.push(pick('chaussures'));
     if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
     if(interdit(ps))continue;
-    {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'?sansMelange(v,ps):v===avec));if(l.length)ps.push(one(l))}
+    {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'?sansMelange(v,ps):v===avec));if(l.length)ps.push(parmi(l))}
     let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
     const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if([TETE,COU].some(l=>l.includes(k)&&ps.some(v=>l.includes(v.produit))))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
-    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5; // la taille de palette visée cette foisif(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
     for(const v of ps)if(role0(v)==='petit'){if(last.includes(v.id))x.n-=3;else if(lately.includes(v.id))x.n-=1} // les accessoires tournent aussi
     else{if(last.includes(v.id))x.n-=['haut','bas','robe'].includes(role0(v))?7:role0(v)==='dessus'?3:1;else if(lately.includes(v.id))x.n-=1.6;if(lately.includes(v.produit+v.couleur)||role0(v)!=='chaussures'&&lately.includes(v.produit))x.n-=.7}
-    if(x.n>bn){bn=x.n;best={ps,s,why:x.why,occ:x.occ}}
+    if(x.n>bn){bn=x.n;best={ps,s,why:x.why,occ:x.occ,suit:x.suit}}
   }
   if(best)vus.push(best.ps);return best;
 }
-const souvenir=o=>recent.push(o.ps.flatMap(v=>role0(v)==='petit'?[v.id]:[v.id,v.produit,v.produit+v.couleur]));
+let tailleP=0; // taille de la dernière palette montrée
+const souvenir=o=>{if(o.suit)tailleP=o.suit.a.length;recent.push(o.ps.flatMap(v=>role0(v)==='petit'?[v.id]:[v.id,v.produit,v.produit+v.couleur]));};
 
 const so=Object.entries(S).map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
 // Planche : [gauche, haut, largeur, hauteur] en % ; les petits accessoires descendent à gauche.
