@@ -69,6 +69,7 @@ nav button{border:0;background:none;color:#a8a8a8;font-size:14px;padding:4px 0;m
 .item{border:0;background:none;padding:0;text-align:left}.item img{width:100%;aspect-ratio:4/5;object-fit:contain}.item{content-visibility:auto;contain-intrinsic-size:auto 260px}.item b,.item span{display:block;overflow-wrap:anywhere}.item span{font-size:14px;color:#555}
 .looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:28px;margin-top:18px}
 .pieces{position:relative;aspect-ratio:4/5;margin-bottom:12px}.pieces img{position:absolute;object-fit:contain}
+#ajF,#ajA{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}#ajF[hidden],#ajA[hidden]{display:none}#ajF button,#ajA button{border:0;border-radius:16px;background:#f4f4f1;font-weight:700;line-height:1.2;padding:10px;min-width:0}#ajF button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;font-size:16px}#ajF svg{height:56px;width:auto;fill:#dfe9c6;stroke:var(--k);stroke-width:2.500;stroke-linejoin:round}#ajF button:last-child:nth-child(odd){grid-column:1/-1;min-height:60px;flex-direction:row}#ajF button:last-child:nth-child(odd) svg{height:32px}#ajA button{min-height:54px;text-align:left;padding:10px 14px}
 #tip{text-align:center}#tip p{margin:8px auto;max-width:40ch}#tip svg{height:210px;margin-top:14px;fill:#dfe9c6;stroke:var(--k);stroke-width:1.500;stroke-linejoin:round}#tip .fr{fill:none;stroke-width:2.500}
 .sw{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:6px 0;border:1px solid var(--l)}.sw i{flex:1}
 .miss{background:var(--g);border-radius:8px;padding:6px 12px;font-weight:700}
@@ -117,7 +118,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <div id="acc"></div>
 <p id="ferr" role="alert"></p>
 <div class="r"><button class="b go" id="ok">Enregistrer</button><button type="button" class="b" data-close>Annuler</button><button type="button" class="b" id="del">Supprimer</button></div></form></dialog>
-<dialog id="dl3" aria-labelledby="d3"><h2 id="d3" style="font-size:24px">Que photographiez-vous&nbsp;?</h2><label>Article<select id="pProd"></select></label>
+<dialog id="dl3" aria-labelledby="d3"><div class="tete"><button type="button" class="rond" id="ajR" aria-label="Page précédente">←</button><h2 id="d3" style="font-size:24px"></h2></div><div id="ajF"></div><div id="ajA"></div>
 <div id="tip"><svg viewBox="0 0 100 120" aria-hidden="true"><path id="tipP" d=""/><path class="fr" d="M2 16V2H16M84 2H98V16M98 104V118H84M16 118H2V104"/></svg><p id="tipT" aria-live="polite"></p><p>Fond uni qui contraste, lumière du jour, sans ombre, article entier dans le cadre.</p></div>
 <div class="r"><button type="button" class="b go" id="shoot">Prendre la photo</button><button type="button" class="b" data-close>Annuler</button></div></dialog>
 <dialog id="dl2" aria-labelledby="d2"><form id="form2"><h2 id="d2">Modifier la tenue</h2><p>Touchez une pièce pour la changer.</p><div id="ed"><div class="pieces" id="edb"></div></div><div id="alt" role="group" aria-label="Autres choix"></div><div class="r" id="plus"></div><label>Nom<input id="lookName" maxlength="80" placeholder="Ma tenue"></label><label>Saison<select id="lookS"></select></label><p id="lerr" role="alert"></p><div class="r"><button class="b go">Garder</button><button type="button" class="b" data-close>Annuler</button></div></form></dialog>
@@ -134,9 +135,9 @@ Hauts:['Ample','Oversize','Ajustée','Cintrée','Serrée','Crop top','Transparen
 const fam=x=>Object.keys(P).find(g=>P[g].includes(x)), cuts=x=>C[x]||C[fam(x)]||[...new Set(Object.values(C).flat())];
 // Conseils de pose, dans le même sens que sur les planches de looks.
 const TIP={Hauts:'Posez-le à plat, de face, col en haut, manches légèrement écartées. Prenez la photo juste au-dessus.',Bas:'Posez-le à plat, de face, ceinture en haut, jambes droites et un peu écartées. Prenez la photo juste au-dessus.','Pièces entières':'Posez-la à plat, de face, col en haut et bas bien étalé. Prenez la photo juste au-dessus.','Vestes et manteaux':'Posez-la à plat, de face, col en haut, manches le long du corps, fermée si possible.',Chaussures:'Une seule chaussure de la paire, de profil, pointe vers la droite. Tenez le téléphone à hauteur de la chaussure.',Accessoires:'Posez-le à plat, de face et de près, sur un fond uni.',Autres:'Posez-le à plat, de face, entier dans le cadre.',
-Sac:'Posez-le debout, de face, anse relevée. Tenez le téléphone à hauteur du sac.',Lunettes:'Posez-les de face, branches ouvertes vers l’arrière, verres sans reflet.',Ceinture:'Enroulez-la, boucle visible devant.',Écharpe:'Pliez-la en deux dans la longueur, à plat.',Chapeau:'Posez-le de face, téléphone à sa hauteur.','Veste sans manches':'Posez-la à plat, de face, col en haut, fermée si possible.',Foulard:'Pliez-le en triangle ou en bande, bien à plat, motif visible.',Bonnet:'Posez-le à plat, de face, revers en bas.',Cagoule:'Posez-la à plat, de face, ouverture du visage visible.',Cape:'Posez-la à plat, de face, col en haut et bas bien étalé. Prenez la photo juste au-dessus.',Parfum:'Posez le flacon debout, de face, étiquette lisible.'};
+Sac:'Posez-le debout, de face, anse relevée. Tenez le téléphone à hauteur du sac.',Lunettes:'Posez-les de face, branches ouvertes vers l’arrière, verres sans reflet.',Ceinture:'Enroulez-la, boucle visible devant.',Écharpe:'Pliez-la en deux dans la longueur, à plat.',Chapeau:'Posez-le de face, téléphone à sa hauteur.','Veste sans manches':'Posez-la à plat, de face, col en haut, fermée si possible.',Jupe:'Posez-la à plat, de face, ceinture en haut, bas bien étalé. Prenez la photo juste au-dessus.',Foulard:'Pliez-le en triangle ou en bande, bien à plat, motif visible.',Bonnet:'Posez-le à plat, de face, revers en bas.',Cagoule:'Posez-la à plat, de face, ouverture du visage visible.',Cape:'Posez-la à plat, de face, col en haut et bas bien étalé. Prenez la photo juste au-dessus.',Parfum:'Posez le flacon debout, de face, étiquette lisible.'};
 const SIL={Hauts:'haut',Bas:'bas','Pièces entières':'robe','Vestes et manteaux':'dessus',Chaussures:'chaussures'};
-const PIC={Foulard:'M8 34H92L50 96Z','Veste sans manches':'M34 12 50 26 66 12 80 22 76 46 80 110H20L24 46 20 22Z',Bonnet:'M18 72Q16 28 50 26 84 28 82 72ZM12 72H88V92H12Z',Cagoule:'M50 14Q22 16 22 52V104H78V52Q78 16 50 14ZM34 48Q50 36 66 48 66 62 50 66 34 62 34 48Z',Cape:'M38 14H62L94 104H6Z',Sac:'M14 52H86V100H14ZM32 52Q50 10 68 52',Lunettes:'M8 46H92V56Q88 78 70 76 58 74 54 56H46Q42 74 30 76 12 78 8 56Z',Parfum:'M40 20H60V44H40ZM28 48H72V104H28Z',Chapeau:'M30 70Q30 34 50 34T70 70Q92 72 94 80 50 94 6 80 8 72 30 70Z',x:'M50 34A26 26 0 1 1 49.900 34ZM50 46A14 14 0 1 0 50.100 46Z'};
+const PIC={Jupe:'M32 18H68L88 104H12Z',Short:'M26 24H74L84 88H54L50 58 46 88H16Z',Foulard:'M8 34H92L50 96Z','Veste sans manches':'M34 12 50 26 66 12 80 22 76 46 80 110H20L24 46 20 22Z',Bonnet:'M18 72Q16 28 50 26 84 28 82 72ZM12 72H88V92H12Z',Cagoule:'M50 14Q22 16 22 52V104H78V52Q78 16 50 14ZM34 48Q50 36 66 48 66 62 50 66 34 62 34 48Z',Cape:'M38 14H62L94 104H6Z',Sac:'M14 52H86V100H14ZM32 52Q50 10 68 52',Lunettes:'M8 46H92V56Q88 78 70 76 58 74 54 56H46Q42 74 30 76 12 78 8 56Z',Parfum:'M40 20H60V44H40ZM28 48H72V104H28Z',Chapeau:'M30 70Q30 34 50 34T70 70Q92 72 94 80 50 94 6 80 8 72 30 70Z',x:'M50 34A26 26 0 1 1 49.900 34ZM50 46A14 14 0 1 0 50.100 46Z'};
 const D={produit:['fProduit','Tous les articles'],couleur:['fCouleur','Toutes les couleurs'],coupe:['fCoupe','Toutes les coupes']};
 const R={dessus:['','une pièce à superposer','M35 12 50 24 65 12 90 28 84 92 74 90V110H26V90L16 92 10 28Z'],haut:['Hauts','un haut','M34 14Q50 28 66 14L92 32 82 54 72 48V108H28V48L18 54 8 32Z'],bas:['Bas','un bas','M30 8H70L78 114H56L50 44 44 114H22Z'],robe:['Pièces entières','une robe','M36 8Q50 22 64 8L67 48 90 114H10L33 48Z'],chaussures:['Chaussures','des chaussures','M10 44Q18 50 30 44L36 40Q44 58 62 64 90 66 92 80H10ZM8 80H94Q94 90 86 90H14Q8 90 8 80ZM42 52L50 46M49 58L57 52M57 62L64 56']};
 
@@ -683,14 +684,25 @@ function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!for
   {const c=v.produit==='Ceinture'?v.taille:v.ceinture;$('fCei').value=c===true?'oui':c===false?'non':''}
   setCut(v.produit);accs(id);
   for(const k in F){const e=$(F[k]),x=k==='motif'&&v[k]==='Uni'?'':v[k]??'';if(e.options&&x&&![...e.options].some(o=>o.value===x))e.add(new Option(x));e.value=x}
-  for(const k in S)$('s-'+k).checked=arr(v.saisons).includes(k);sum();teintes();{const co=!!it&&!it.produit&&!!v.coupe&&!v.couleur;$('cList').open=co;$('dt').textContent=co?'Choisissez sa couleur':'Fiche du vêtement'}$('del').textContent='Supprimer';$('ferr').textContent='';$('sList').open=false;$('dlg').showModal()}
+  for(const k in S)$('s-'+k).checked=arr(v.saisons).includes(k);sum();teintes();{const co=!!it&&!it.produit&&arr(v.saisons).length>0&&!v.couleur;$('cList').open=co;$('dt').textContent=co?'Choisissez sa couleur':'Fiche du vêtement'}$('del').textContent='Supprimer';$('ferr').textContent='';$('sList').open=false;$('dlg').showModal()}
 $('fProduit').onchange=e=>{$('fSup').value=$('fCei').value='';setCut(e.target.value)};
 let dest='vetements',kind='',modele=null;const pick=c=>{if(!db||!assets)return say("L'ajout de photo n'est pas disponible dans cette vue.");dest=c;$('fPhoto').value='';$('fPhoto').click()};
-$('pProd').innerHTML='<option value="">Choisir…</option>'+opts('produit');
-const tip=()=>{const x=$('pProd').value,f=fam(x),k=SIL[f];$('tip').hidden=$('shoot').disabled=!x;$('tipT').textContent=TIP[x]||TIP[f]||'';$('tipP').setAttribute('d',PIC[x]||(k?R[k][2]:PIC.x))};
-$('pProd').onchange=tip;
-const guide=()=>{$('pProd').value='';tip();$('dl3').showModal()};
-$('add').onclick=guide;$('shoot').onclick=()=>{kind=$('pProd').value;modele=null;$('dl3').close();pick('vetements')};
+// Ajouter : la famille d'abord, puis ses articles (pour les chaussures : leurs types), puis le conseil photo.
+let aj={f:'',x:''};
+const sousArt=f=>f==='Chaussures'?shoes:P[f];
+function ajout(){
+  const {f,x}=aj,a=f==='Chaussures'?f:x,k=SIL[f];
+  $('ajR').hidden=!f;$('ajF').hidden=!!f;$('ajA').hidden=!f||!!x;$('tip').hidden=$('shoot').hidden=!x;$('d3').textContent=x||f||'Que photographiez-vous ?';
+  if(!f)$('ajF').innerHTML=Object.keys(P).map(n=>`<button type="button" data-f="${n}"><svg viewBox="0 0 100 120" aria-hidden="true"><path d="${n==='Accessoires'?PIC.Sac:SIL[n]?R[SIL[n]][2]:PIC.x}"/></svg>${n}</button>`).join('');
+  else if(!x)$('ajA').innerHTML=sousArt(f).map(n=>`<button type="button" data-x="${esc(n)}">${esc(n)}</button>`).join('');
+  else{$('tipT').textContent=TIP[a]||TIP[f]||'';$('tipP').setAttribute('d',PIC[a]||(k?R[k][2]:PIC.x))}
+  $('dl3').scrollTop=0;
+}
+$('ajF').onclick=e=>{const f=e.target.closest('[data-f]')?.dataset.f;if(f){const l=sousArt(f);aj={f,x:l.length<2?l[0]:''};ajout()}};
+$('ajA').onclick=e=>{const x=e.target.closest('[data-x]')?.dataset.x;if(x){aj.x=x;ajout()}};
+$('ajR').onclick=()=>{aj=aj.x&&sousArt(aj.f).length>1?{f:aj.f,x:''}:{f:'',x:''};ajout()};
+const guide=()=>{aj={f:'',x:''};ajout();$('dl3').showModal()};
+$('add').onclick=guide;$('shoot').onclick=()=>{const ch=aj.f==='Chaussures';kind=ch?aj.f:aj.x;modele=ch?{coupe:aj.x}:null;$('dl3').close();pick('vetements')};
 $('fPhoto').onchange=async()=>{const fs=[...$('fPhoto').files],c=dest;let ok=0,bad=0,last,plein=false;$('add').disabled=$('pAdd').disabled=true;
   for(const f of fs){say(`Envoi de la photo ${ok+bad+1} sur ${fs.length}…`);try{const photo=(await assets.upload(await shrink(f))).id,id='v'+Date.now()+ok;await db.doc(c+'/'+id).set(c==='vetements'?{photo,article:kind,produit:'',nom:'',saisons:[],...modele}:{photo,aime:true});last??=id;ok++}catch(e){bad++;if(e?.name==='QuotaExceededError'){plein=true;break}}}
   $('add').disabled=$('pAdd').disabled=false;say(ok+(ok>1?' photos ajoutées':' photo ajoutée')+(plein?'. Le stockage est plein : libérez de la place sur le téléphone, puis réessayez':bad?`, ${bad} en échec : réessayez avec celles-ci`:'')+'.',!!bad);
