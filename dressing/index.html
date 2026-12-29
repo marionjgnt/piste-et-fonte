@@ -28,7 +28,7 @@ main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 .tamp{position:absolute;top:18px;z-index:12;font-weight:700;font-size:22px;padding:6px 14px;border-radius:12px;opacity:0;pointer-events:none}.tamp.oui{left:16px;background:var(--g);transform:rotate(-8deg)}.tamp.non{right:16px;background:var(--k);color:#fff;transform:rotate(8deg)}
 #carte .pieces{margin:0 auto;max-height:max(290px,calc(100dvh - 450px))}#vTenue.deux #carte .pieces{max-height:max(270px,calc(100dvh - 508px))}
 #ongl{display:flex;gap:8px;margin:-4px 0 12px}#ongl[hidden]{display:none}#ongl button{flex:1 1 auto;border:1.5px solid #bbb;background:#fff;border-radius:99px;padding:0 12px;font-weight:500;white-space:nowrap}#ongl [aria-pressed=true]{background:var(--k);border-color:var(--k);color:#fff}
-#carte .sais{display:flex;align-items:center;justify-content:center;gap:10px;margin:-12px -12px 10px;padding:8px 12px;border-radius:21px 21px 0 0;font-size:26px;font-weight:700;line-height:1.3}#carte .sais svg.i{width:32px;height:32px;margin:0;stroke-width:1.9}.s-printemps{background:#d3e8b8}.s-ete{background:#ffdf85}.s-automne{background:#f0bd92}.s-hiver{background:#c6dcf3}#deck .mod{display:block;margin:6px auto 0;border:0;background:none;text-decoration:underline;font-weight:500;min-height:44px;padding:0 16px}
+#carte .sais{display:flex;align-items:center;justify-content:center;gap:10px;margin:-12px -12px 10px;padding:8px 12px;border-radius:21px 21px 0 0;font-size:26px;font-weight:700;line-height:1.3}#carte .sais svg.i{width:32px;height:32px;margin:0;stroke-width:1.9}.s-printemps{background:#d3e8b8}.s-ete{background:#ffdf85}.s-automne{background:#f0bd92}.s-hiver{background:#c6dcf3}#deck .cas{display:block;width:100%;text-align:left;border:1.5px solid var(--k);border-radius:18px;background:#fff;padding:14px 18px;margin:10px 0;font-size:15px;line-height:1.35}#deck .cas b{display:block;font-size:18px}#deck .mod{display:block;margin:6px auto 0;border:0;background:none;text-decoration:underline;font-weight:500;min-height:44px;padding:0 16px}
 #deck .choix{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;margin-top:14px}#deck .choix .b{padding:0 10px;min-height:52px;border-radius:99px;white-space:nowrap}
 #carte.petit{cursor:default;border:0;padding:0;max-width:230px;margin:0 auto 14px}
 .regle{border:1px solid var(--l);border-radius:18px;padding:12px;margin:0 0 12px;display:grid;gap:8px}.regle>div{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:center}.regle img,.regle i{width:48px;height:48px;object-fit:contain;display:block}.regle select{border:1.5px solid #bbb;border-radius:99px;width:100%;min-height:48px;margin:0;padding:0 34px 0 18px;font:inherit;background-color:#fff;color:inherit}.regle select.m{font-weight:700;background-color:#f1f5e6}.regle .x{justify-self:end;border:0;background:none;text-decoration:underline;padding:0 8px}
@@ -151,7 +151,7 @@ const COMMUNS=['Vert bouteille|Bleu pétrole', 'Bleu marine|Corail', 'Vert sauge
 const NUMC=['005', '006', '007', '008', '009', '010', '011', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039', '040', '041', '042', '043', '044', '045', '046', '047', '048', '049', '050', '051', '052', '053', '054', '055', '056', '057', '058', '059', '060', '061', '062', '063', '064', '065', '066', '067', '068', '069', '070', '071', '072', '073', '074', '075', '076', '077', '078', '079', '080', '081', '082', '083', '084', '085', '086', '087', '088', '089', '090', '091', '094', '097', '098', '099', '100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '131', '132', '133', '134', '135', '136', '137', '138', '139', '140', '141', '142', '143', '144', '145', '146', '147', '148', '149', '150', '151', '152', '153', '154', '155', '156', '157', '158', '159', '160', '161', '162', '163', '164', '165', '166', '167', '168', '169', '170', '171', '172', '173', '174', '175', '176', '177', '178', '179', '180', '181', '182', '183', '184', '185', '186', '187', '188', '189', '190', '191', '192', '194', '195', '196', '197', '198', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '214', '215', '216', '217', '218', '219', '220', '221', '222', '223', '224', '225', '226', '227', '228', '229', '230', '231', '232', '233', '234', '235', '236', '238', '239', '240', '241', '242', '243', '244', '245', '246', '247', '248', '249', '250', '251', '252', '253', '254', '255', '256', '257', '258', '259', '260', '261', '262', '263', '264', '265', '266', '267', '268', '269', '270', '271', '272', '273', '274', '275', '276', '277', '278', '279', '280', '289', '290', '291', '292', '293', '294', '295', '296', '297', '298', '299', '300', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324', '325', '326', '327', '328']; // numéros des accords communs dans le livre, dans le même ordre
 let perso=[], auteur=false; // perso : accords saisis sur ce téléphone ; auteur : affiche le bouton « Copier mes accords »
 const memeC=a=>[...a].sort().join('|'), fusion=()=>{const c=COMMUNS.map(x=>x.split('|')),k=new Set(c.map(memeC));return [...c,...perso.filter(a=>!k.has(memeC(a)))]};
-let st={view:'accueil',tard:false,cat:'',sl:'',art:'',avec:'',s:now,mode:'',qi:0,f:{produit:'',couleur:'',coupe:'',motif:'',saison:''},pg:0,edit:null,form:null}, items=[], looks=[], insp=[], pals=[], step=null, later=false, prof={}, gouts={}, accords={}, refus=[], plus=[], coul=[], db=null, assets=null, ready=false, kill='', tm=0;
+let st={view:'accueil',tard:false,cat:'',sl:'',art:'',avec:'',s:now,mode:'',qi:0,f:{produit:'',couleur:'',coupe:'',motif:'',saison:''},pg:0,edit:null,form:null}, items=[], looks=[], insp=[], pals=[], step=null, later=false, prof={}, gouts={}, accords={}, refus=[], eviter=[], plus=[], coul=[], db=null, assets=null, ready=false, kill='', tm=0;
 const say=(t,keep)=>{$('msg').textContent=t;clearTimeout(tm);if(t&&ready&&!keep)tm=setTimeout(()=>$('msg').textContent='',5000)};
 const src=v=>v.d?art(v):/^img\/[\w.-]+$/.test(v.img)?v.img:/^\w{32}$/.test(v.img||v.photo)?blobUrl(v.img||v.photo):'';
 const pic=v=>`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy">`;
@@ -338,6 +338,8 @@ function ceintures(ps,l,serre){ // serre : effet ceinturé voulu pour cette tenu
 // Accords décidés par la personne entre DEUX ARTICLES PRÉCIS (par identifiant, jamais par type) : 'oui' ou 'non'.
 const cle=(a,b)=>[a,b].sort().join('|'), accord=(a,b)=>accords[cle(a.id,b.id)], va=(v,ps)=>ps.every(x=>accord(v,x)!=='non');
 const paires=ps=>ps.flatMap((a,i)=>ps.slice(i+1).map(b=>[a,b]));
+// Looks refusés en entier : deux de leurs articles ne sont plus réunis tant qu'il existe une autre possibilité (sinon quelques refus bloqueraient tout).
+let evDe=null,evS=new Set;const evite=(a,b)=>{if(evDe!==eviter){evDe=eviter;evS=new Set(eviter.flatMap(l=>{const o=l.split(',');return o.flatMap((x,i)=>o.slice(i+1).map(y=>cle(x,y)))}))}return evS.has(cle(a.id,b.id))&&accord(a,b)!=='oui'};
 const estPull=v=>GENRE[v.produit]==='pull'; // pull, pull col roulé, sweat
 function interdit(ps){
   if(ps.filter(estPull).length>1)return true; // jamais deux pulls l'un sur l'autre, même notés superposables
@@ -395,7 +397,8 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if([TETE,COU].some(l=>l.includes(k)&&ps.some(v=>l.includes(v.produit))))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
-    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5; // la taille de palette visée cette foisif(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
+    const nev=eviter.length?paires(comptees(ps)).filter(([a,b])=>evite(a,b)).length:0;if(nev>(t<400?0:t<800?1:t<1400?3:5))continue; // de moins en moins strict ; 5 paires au plus, donc jamais 4 grandes pièces d'un même look refusé
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette foisif(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
@@ -457,7 +460,7 @@ const pool=mine;
 const raison=o=>`Pour ${({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[o.s]}${o.occ?({Travail:', au travail',Études:', pour les études','Week-end':', le week-end',Soirées:', en soirée',Sport:', pour le sport',Voyages:', en voyage'})[o.occ]:''}${['',...o.why.slice(0,3)].map(x=>x.replace(/^./,c=>c.toUpperCase())).join('. ')}.`;
 const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p class="todo"><b>À trouver</b> ${esc(lis(l.map(v=>(v.produit==='Chaussures'?v.coupe:v.produit)+' '+v.couleur.toLowerCase())))} (dessin)</p>`:''};
 // ---- Pile à valider : un look à la fois. À droite il entre dans Looks, à gauche on dit quels articles ne vont pas ensemble.
-let carte=null,dire=false,regles=[],tour=0,busy=false,dernier=[],vu='';
+let carte=null,dire=false,detail=false,regles=[],tour=0,busy=false,dernier=[],vu='';
 // À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé, ou qui réunit deux articles notés « ne matche pas », n'est plus montré.
 const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
 const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l};
@@ -478,10 +481,11 @@ function poser(){
   const nt=tards().length;$('ongl').hidden=!(nt||st.tard)||!!av||dire;$('vTenue').classList.toggle('deux',!$('ongl').hidden);$('saison').hidden=st.tard;
   for(const b of $('ongl').children)b.setAttribute('aria-pressed',!!b.dataset.t===st.tard);$('ongl').lastElementChild.textContent=`À traiter plus tard (${nt})`;
   if(!carte){$('deck').innerHTML='';f.textContent=av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Pas d’autre look à valider pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
-  if(!dire){$('fp').textContent='À droite : j’aime. À gauche : j’aime pas.';
+  if(!dire){$('fp').textContent=carte.corrige?'Le même look, corrigé. C’est mieux ?':'À droite : j’aime. À gauche : j’aime pas.';
     $('deck').innerHTML=`<article id="carte"><span class="tamp oui">J’aime</span><span class="tamp non">J’aime pas</span><div class="sais s-${carte.s}"><svg class="i" viewBox="0 0 24 24">${ICS[carte.s]}</svg>${S[carte.s]}</div><div class="pieces">${board(carte.ps)}</div>${notePal(carte.ps)}</article><div class="choix"><button type="button" class="b" data-a="non">J’aime pas</button><button type="button" class="b" data-a="passer">Passer</button><button type="button" class="b go" data-a="oui">J’aime</button></div><button type="button" class="mod" data-a="modif">Modifier ce look</button><p class="why"><b>Pourquoi cette tenue</b> ${esc(texte(carte))}</p>`;return}
+  if(!detail){$('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(carte.ps)}</div></article><h2>Qu’est-ce qui ne va pas ?</h2><button type="button" class="cas" data-a="tout"><b>Tout le look</b>Rien ne va ensemble</button><button type="button" class="cas" data-a="detail"><b>Juste un détail</b>Je dis lequel, et je revois le look corrigé</button><p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="retour">Annuler</button></div>`;return}
   const ps=carte.ps,n=noms(ps),op2=(sel,sauf)=>'<option value="">Choisir l’article…</option>'+ps.map((v,i)=>v.id===sauf?'':`<option value="${esc(v.id)}" ${v.id===sel?'selected':''}>${esc(n[i])}</option>`).join(''),im=id=>{const v=ps.find(x=>x.id===id);return v?`<img src="${src(v)}" alt="">`:'<i></i>'};
-  $('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(ps)}</div></article><h2>Qu’est-ce qui ne va pas ?</h2><p>Vos réponses concernent seulement ces articles précis. Rien à préciser ? Validez directement.</p>${regles.map((x,i)=>`<div class="regle" data-i="${i}" role="group" aria-label="Règle ${i+1}"><div>${im(x.a)}<select data-f="a" aria-label="Premier article">${op2(x.a,x.b)}</select></div><div><i></i><select class="m" data-f="m" aria-label="Accord"><option value="non">ne matche pas avec</option><option value="oui" ${x.m==='oui'?'selected':''}>matche avec</option></select></div><div>${im(x.b)}<select data-f="b" aria-label="Deuxième article">${op2(x.b,x.a)}</select></div>${regles.length>1?'<button type="button" class="x" data-a="moins">Retirer cette règle</button>':''}</div>`).join('')}<p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="plus">Ajouter une règle</button><button type="button" class="b go" data-a="refuser">Valider</button><button type="button" class="b" data-a="retour">Annuler</button></div>`;
+  $('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(ps)}</div></article><h2>Quel détail ?</h2><p>Vos réponses concernent seulement ces articles précis.</p>${regles.map((x,i)=>`<div class="regle" data-i="${i}" role="group" aria-label="Règle ${i+1}"><div>${im(x.a)}<select data-f="a" aria-label="Premier article">${op2(x.a,x.b)}</select></div><div><i></i><select class="m" data-f="m" aria-label="Accord"><option value="non">ne matche pas avec</option><option value="oui" ${x.m==='oui'?'selected':''}>matche avec</option></select></div><div>${im(x.b)}<select data-f="b" aria-label="Deuxième article">${op2(x.b,x.a)}</select></div>${regles.length>1?'<button type="button" class="x" data-a="moins">Retirer cette règle</button>':''}</div>`).join('')}<p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="plus">Ajouter une règle</button><button type="button" class="b go" data-a="refuser">Valider</button><button type="button" class="b" data-a="retour">Annuler</button></div>`;
 }
 const texte=o=>o.txt??raison(o);
 function can(){return (st.s?[st.s]:Object.keys(S)).some(s=>{const l=pool().filter(v=>okay(v,s)).map(role0);return l.includes('robe')||l.includes('haut')&&l.includes('bas')})}
@@ -496,14 +500,28 @@ async function trancher(oui){
   const c=$('carte');if(busy||!carte||dire)return;busy=true;const o=carte;
   c.style.transition='transform .22s ease-in';c.style.transform=`translateX(${oui?115:-115}%) rotate(${oui?14:-14}deg)`;c.querySelector(oui?'.oui':'.non').style.opacity=1;await pause(230);
   try{if(oui){await keep(o.ps,o.s,'',texte(o));await sortir(o);dernier=o.ps;learn(o.ps,1);tour++;say('Look validé : il est dans Mes looks.');suivant()}
-    else if(o.ps.length<2)await refuser([]);else{say('');dire=true;regles=[{a:'',m:'non',b:''}];poser();$('vTenue').scrollTop=0}}
+    else if(o.ps.length<2)await refuser([]);else{say('');dire=true;detail=false;regles=[{a:'',m:'non',b:''}];poser();$('vTenue').scrollTop=0}}
   catch{say("L'enregistrement a échoué. Réessayez.");poser()}finally{busy=false}
+}
+// Même look, en changeant le moins possible : pour chaque paire qui ne va pas, l'article le moins important est remplacé, ou retiré si c'est un accessoire ou un sac.
+function corriger(o){
+  let ps=[...o.ps];const poids=v=>['petit','sac','chaussures','dessus','haut','bas','robe'].indexOf(role0(v)||'petit');
+  for(let t=0;t<6;t++){
+    const p=paires(ps).find(([a,b])=>accord(a,b)==='non');if(!p)break;const x=poids(p[0])<=poids(p[1])?p[0]:p[1],k=role0(x),reste=ps.filter(v=>v!==x);
+    const sert=v=>v.id!==x.id&&!reste.includes(v)&&okay(v,o.s)&&role0(v)===k&&(k!=='petit'||v.produit===x.produit)&&(k!=='haut'||enPull(v)===enPull(x))&&(k!=='dessus'||LOURD.includes(v.produit)===LOURD.includes(x.produit))&&va(v,reste)&&sansMelange(v,reste)&&!(v.produit==='Ceinture'&&!ceintures(reste,[v],true).length);
+    const l=pool().filter(sert).filter(v=>{const q=ps.map(w=>w===x?v:w);return !interdit(q)&&!note(q,o.s,'').clash});
+    if(l.length){const v=one(l);ps=ps.map(w=>w===x?v:w)}else if(k==='petit'||k==='sac')ps=reste;else return null;
+  }
+  if(paires(ps).some(([a,b])=>accord(a,b)==='non')||interdit(ps))return null;
+  const n=note(ps,o.s,'');return {ps,s:o.s,why:n.why,occ:'',suit:n.suit,corrige:true};
 }
 async function refuser(l){
   const o=carte;
   if(l.length){const p={...accords};for(const x of l)p[cle(x.a,x.b)]=x.m;await db.doc('reglages/accords').set({paires:p});accords=p}
   if(!l.some(x=>x.m==='non')){const f=[...refus,grandes(o.ps).map(v=>v.id).join(',')];await db.doc('reglages/refus').set({liste:f});refus=f;if(!l.length)learn(o.ps,-1)}
-  await sortir(o);dernier=o.ps;tour++;say(l.length?'C’est noté, je m’en souviendrai.':'Look refusé.');suivant();
+  await sortir(o);dernier=o.ps;tour++;
+  const c=l.some(x=>x.m==='non')?corriger(o):null;if(c){carte=c;souvenir(c);dire=false;say('C’est noté. Voici le même look, corrigé.');$('vTenue').scrollTop=0;return poser()}
+  say(l.length?'C’est noté, je m’en souviendrai.':'Look refusé.');suivant();
 }
 async function passer(){
   if(busy||!carte||dire)return;const o=carte,n=tards().length;if(o.tard&&n<2)return say('C’est le seul look à traiter plus tard.');
@@ -516,10 +534,12 @@ $('deck').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
   if(a==='oui'||a==='non')return trancher(a==='oui');
   if(a==='passer')return passer();
   if(a==='modif')return edit(carte.ps,carte.s);
-  if(a==='retour'){dire=false;return poser()}
+  if(a==='detail'){detail=true;poser();$('vTenue').scrollTop=0;return}
+  if(a==='tout'){if(busy)return;busy=true;try{const f=[...eviter,carte.ps.map(v=>v.id).join(',')];await db.doc('reglages/eviter').set({liste:f});eviter=f;await refuser([])}catch{$('rerr').textContent="L'enregistrement a échoué. Réessayez."}finally{busy=false}return}
+  if(a==='retour'){if(detail){detail=false;return poser()}dire=false;return poser()}
   if(a==='plus'){regles.push({a:'',m:'non',b:''});return poser()}
   if(a==='moins'){regles.splice(e.target.closest('.regle').dataset.i,1);return poser()}
-  if(a==='refuser'){if(busy)return;const l=regles.filter(x=>x.a||x.b);if(l.some(x=>!x.a||!x.b))return $('rerr').textContent='Choisissez les deux articles de chaque règle.';
+  if(a==='refuser'){if(busy)return;const l=regles.filter(x=>x.a||x.b);if(!l.length)return $('rerr').textContent='Choisissez les deux articles qui ne vont pas ensemble.';if(l.some(x=>!x.a||!x.b))return $('rerr').textContent='Choisissez les deux articles de chaque règle.';
     busy=true;try{await refuser(l)}catch{$('rerr').textContent="L'enregistrement a échoué. Réessayez."}finally{busy=false}}};
 $('deck').onchange=e=>{const f=e.target.dataset.f;if(f){regles[e.target.closest('.regle').dataset.i][f]=e.target.value;poser()}};
 {let x0=null,y0=0,dx=0,id;const c=()=>$('carte'),pose0=()=>{const k=c();if(k){k.style.transition='transform .2s';k.style.transform='';k.querySelectorAll('.tamp').forEach(t=>t.style.opacity=0)}};
@@ -616,7 +636,7 @@ function accueil(){
   if(!ready)return;const pl=(n,m)=>n+' '+m+(n>1?'s':''),dit=(k,x)=>$('tu-'+k).lastElementChild.textContent=x,n=items.length,i=insp.length;
   dit('dressing',n?pl(n,'article'):'Ajoutez vos vêtements');dit('creations','Étape par étape');dit('color',pl(coul.length,'accord'));dit('aime',i?pl(i,'photo'):'Ajoutez des photos');dit('looks',looks.length?pl(looks.length,'look'):'Aucun look encore');
   const montre=()=>{const b=$('tu-tenue');if(cptN)b.dataset.n=cptN>19?'20+':cptN;else delete b.dataset.n;const nt=tards().length;dit('tenue',cptN?(cptN>19?'Plus de 20 looks':nt?cptN+(cptN>1?' nouveaux':' nouveau'):pl(cptN,'look')+' en attente')+(nt?', '+nt+' plus tard':''):nt?nt+' à traiter plus tard':can()?'Rien à valider':'Rien en attente')};montre();
-  const k=JSON.stringify([st.s,prof,refus,plus,accords,coul,looks.map(l=>[l.id,l.pieces]),items.map(v=>[v.id,v.produit,cl(v),v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.fluide,v.taille,v.ceinture])]);
+  const k=JSON.stringify([st.s,prof,refus,eviter,plus,accords,coul,looks.map(l=>[l.id,l.pieces]),items.map(v=>[v.id,v.produit,cl(v),v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.fluide,v.taille,v.ceinture])]);
   if(k!==cptK){clearTimeout(cptT);cptT=setTimeout(()=>{cptN=compter();cptK=k;if(st.view==='accueil')montre()},80)}
 }
 // ---- Modifier une tenue pièce par pièce
@@ -806,7 +826,7 @@ async function start(d){
   db=await window.claude?.use?.('db')??null;
   if(!db){clearTimeout(late);return say('Connectez-vous à votre compte Claude pour voir votre dressing.')}
   const got=new Set,sub=(c,f)=>db.collection(c).onSnapshot(q=>{f(q.docs.map(x=>({...x.data(),id:x.id})));got.add(c);if(got.size===5&&!ready){clearTimeout(late);say('');ready=true;step??=1;if(step<5&&!later&&st.view==='accueil')st.view='parcours'}draw()},()=>{clearTimeout(late);say("DressYou n'a pas pu être chargé. Rechargez la page.")});
-  sub('vetements',r=>items=r.map(v=>({...v,motif:({Rayures:'Rayé',Fleurs:'Fleuri',Animal:'Léopard ou animal'})[v.motif]||v.motif})));sub('looks',r=>looks=r);sub('inspirations',r=>insp=r);sub('palettes',r=>pals=r);sub('reglages',r=>{const get=i=>r.find(x=>x.id===i);prof=get('profil')||{};gouts=get('gouts')||{};accords=get('accords')?.paires||{};refus=arr(get('refus')?.liste);plus=arr(get('plustard')?.liste);perso=arr(get('couleurs')?.liste).map(x=>x.split('|'));auteur=!!get('couleurs')?.auteur;coul=fusion();const e=get('parcours')?.pas;if(!ready||e)step=[1,2,3,4,5].includes(e)?e:1});
+  sub('vetements',r=>items=r.map(v=>({...v,motif:({Rayures:'Rayé',Fleurs:'Fleuri',Animal:'Léopard ou animal'})[v.motif]||v.motif})));sub('looks',r=>looks=r);sub('inspirations',r=>insp=r);sub('palettes',r=>pals=r);sub('reglages',r=>{const get=i=>r.find(x=>x.id===i);prof=get('profil')||{};gouts=get('gouts')||{};accords=get('accords')?.paires||{};refus=arr(get('refus')?.liste);eviter=arr(get('eviter')?.liste);plus=arr(get('plustard')?.liste);perso=arr(get('couleurs')?.liste).map(x=>x.split('|'));auteur=!!get('couleurs')?.auteur;coul=fusion();const e=get('parcours')?.pas;if(!ready||e)step=[1,2,3,4,5].includes(e)?e:1});
 }
 hot?.ready?hot.ready(start):start(hot?.data);
 }
