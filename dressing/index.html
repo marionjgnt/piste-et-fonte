@@ -124,7 +124,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <dialog id="dl3" aria-labelledby="d3"><div class="tete"><button type="button" class="rond" id="ajR" aria-label="Page précédente">←</button><h2 id="d3" style="font-size:24px"></h2></div><div id="ajF"></div><div id="ajA"></div>
 <div id="tip"><svg viewBox="0 0 100 120" aria-hidden="true"><path id="tipP" d=""/><path class="fr" d="M2 16V2H16M84 2H98V16M98 104V118H84M16 118H2V104"/></svg><p id="tipT" aria-live="polite"></p><p>Fond uni qui contraste, lumière du jour, sans ombre, article entier dans le cadre.</p></div>
 <div class="r"><button type="button" class="b go" id="shoot">Prendre la photo</button><button type="button" class="b" data-close>Annuler</button></div></dialog>
-<dialog id="dl2" aria-labelledby="d2"><form id="form2"><h2 id="d2">Modifier la tenue</h2><p>Touchez une pièce pour la changer.</p><div id="ed"><div class="pieces" id="edb"></div></div><div id="alt" role="group" aria-label="Autres choix"></div><div class="r" id="plus"></div><label>Nom<input id="lookName" maxlength="80" placeholder="Ma tenue"></label><label>Saison<select id="lookS"></select></label><p id="lerr" role="alert"></p><div class="r"><button class="b go">Garder</button><button type="button" class="b" data-close>Annuler</button></div></form></dialog>
+<dialog id="dl2" aria-labelledby="d2"><form id="form2"><h2 id="d2">Modifier la tenue</h2><p>Touchez une pièce pour la changer ou la retirer.</p><div id="ed"><div class="pieces" id="edb"></div></div><div id="alt" role="group" aria-label="Autres choix"></div><div class="r" id="plus"></div><label>Nom<input id="lookName" maxlength="80" placeholder="Ma tenue"></label><label>Saison<select id="lookS"></select></label><p id="lerr" role="alert"></p><div class="r"><button class="b go" id="garL">Garder</button><button type="button" class="b" data-close>Annuler</button></div></form></dialog>
 <script type="module">
 {
 if(navigator.standalone===true)document.documentElement.classList.add('ios');
@@ -649,14 +649,15 @@ function accueil(){
   if(k!==cptK){clearTimeout(cptT);cptT=setTimeout(()=>{cptN=compter();cptK=k;if(st.view==='accueil')montre()},80)}
 }
 // ---- Modifier une tenue pièce par pièce
-const ROLE={dessus:'par-dessus',petit:'accessoire',sac:'sac',chaussures:'chaussures'};
-function edit(ps,s){ed={ps:[...ps],s,cur:'',add:''};$('lookName').value='';$('lookS').value=s;$('lerr').textContent='';edraw();$('dl2').showModal()}
+const ROLE={haut:'haut',bas:'bas',dessus:'par-dessus',petit:'accessoire',sac:'sac',chaussures:'chaussures'};
+function edit(ps,s,l){ed={ps:[...ps],s,cur:'',add:'',l:l||null};$('lookName').value=l?l.nom:'';$('d2').textContent=l?'Modifier ce look':'Modifier la tenue';$('garL').textContent=l?'Enregistrer':'Garder';$('lookS').value=s;$('lerr').textContent='';edraw();$('dl2').showModal()}
 function edraw(){
   $('edb').innerHTML=board(ed.ps,ed);const c=ed.ps.find(v=>v.id===ed.cur),k=c?role0(c):ed.add,has=x=>ed.ps.some(v=>v.id===x.id);
   const l=k?mine().filter(v=>okay(v,ed.s)&&!has(v)&&(role0(v)===k||ed.add==='dessus'&&v.superpose===true)):[];
   $('alt').innerHTML=(c?'<button type="button" data-x="">Retirer</button>':'')+l.map(v=>`<button type="button" data-x="${esc(v.id)}" aria-label="${esc(v.nom)}">${pic(v)}</button>`).join('')+(k&&!l.length?'<p>Rien d’autre à proposer pour cette saison.</p>':'');
-  $('plus').innerHTML=Object.entries(ROLE).filter(([x])=>x==='petit'||!ed.ps.some(v=>role0(v)===x)).map(([x,n])=>`<button type="button" class="b" data-p="${x}">Ajouter : ${n}</button>`).join('');
+  $('plus').innerHTML=Object.entries(ROLE).filter(([x])=>x==='petit'||!ed.ps.some(v=>role0(v)===x||role0(v)==='robe'&&['haut','bas'].includes(x))).map(([x,n])=>`<button type="button" class="b" data-p="${x}">Ajouter : ${n}</button>`).join('');
 }
+$('lookS').onchange=()=>{ed.s=$('lookS').value;edraw()};
 $('edb').onclick=e=>{const b=e.target.closest('[data-id]');if(b){ed.cur=b.dataset.id;ed.add='';edraw()}};
 $('plus').onclick=e=>{const x=e.target.dataset.p;if(x){ed.add=x;ed.cur='';edraw()}};
 $('alt').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const v=items.find(x=>x.id===b.dataset.x),i=ed.ps.findIndex(x=>x.id===ed.cur);if(i<0)v&&ed.ps.push(v);else v?ed.ps.splice(i,1,v):ed.ps.splice(i,1);ed.cur=ed.add='';edraw()};
@@ -722,7 +723,7 @@ function grille(){
   $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([nomC(v),v.motif!=='Uni'&&v.motif,v.coupe].filter(Boolean).join(', '))}</span>${v.produit&&tissu(v.produit)&&!(v.motif&&v.matiere)?'<span>Motif et matière à préciser</span>':''}${v.produit&&ceiVide(v)?'<span>Ceinture : à préciser</span>':''}${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
   $('gn').hidden=!ready||list.length>0;$('gn').textContent=n?'Aucun article avec ces choix.':'Rien ici pour l’instant. Pour en photographier un, touchez « Ajouter » sur l’accueil.';
 }
-const carteLook=l=>`<article><div class="pieces">${board(find(l))}</div>${notePal(find(l))}${sw(l.couleurs)}${miss(l)}<h2>${esc(l.nom)}</h2>${todo(find(l))}<p>${esc(l.note)}</p>${l.moi&&st.view==='creations'?`<button type="button" class="b" data-mod="${esc(l.id)}">Modifier</button> `:''}<button type="button" class="b" data-del="${esc(l.id)}">${kill===l.id?'Confirmer la suppression':'Supprimer'}</button></article>`;
+const carteLook=l=>`<article><div class="pieces">${board(find(l))}</div>${notePal(find(l))}${sw(l.couleurs)}${miss(l)}<h2>${esc(l.nom)}</h2>${todo(find(l))}<p>${esc(l.note)}</p>${l.moi&&st.view==='creations'?`<button type="button" class="b" data-mod="${esc(l.id)}">Modifier</button> `:`<button type="button" class="b" data-edi="${esc(l.id)}">Modifier</button> `}<button type="button" class="b" data-del="${esc(l.id)}">${kill===l.id?'Confirmer la suppression':'Supprimer'}</button></article>`;
 // Page d'un vêtement : tous les looks validés qui le contiennent, ceux de la saison en cours d'abord.
 function article(){
   const v=items.find(x=>x.id===st.art);if(!v){st.view='dressing';return draw()}
@@ -764,9 +765,12 @@ $('modA').onclick=()=>open(st.art);
 $('dupA').onclick=()=>{const v=items.find(x=>x.id===st.art);if(!v)return;kind=v.produit;modele=Object.fromEntries(['coupe','motif','matiere','fluide','col','superpose','ceinture','taille','saisons'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));pick('vetements')};
 $('creA').onclick=()=>{st.tard=false;st.avec=st.art;st.view='tenue';$('vTenue').scrollTop=0;draw()};
 $('avec').onclick=e=>{if(e.target.closest('button')){st.avec='';draw()}};
-$('looks').onclick=$('looksA').onclick=$('looksC').onclick=async e=>{const mo=looks.find(l=>l.id===e.target.dataset.mod);if(mo)return debuter(mo);const id=e.target.dataset.del;if(!id)return;if(kill!==id){kill=id;return draw()}kill='';try{await db.doc('looks/'+id).delete();say('Look supprimé.')}catch{say("La suppression a échoué. Réessayez.")}draw()};
+$('looks').onclick=$('looksA').onclick=$('looksC').onclick=async e=>{const mo=looks.find(l=>l.id===e.target.dataset.mod);if(mo)return debuter(mo);const ml=looks.find(l=>l.id===e.target.dataset.edi);if(ml){kill='';return edit(find(ml),ml.saison,ml)}const id=e.target.dataset.del;if(!id)return;if(kill!==id){kill=id;return draw()}kill='';try{await db.doc('looks/'+id).delete();say('Look supprimé.')}catch{say("La suppression a échoué. Réessayez.")}draw()};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
-$('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr').textContent='Ajoutez au moins une pièce.';try{await keep(ed.ps,$('lookS').value,$('lookName').value.trim());await sortir(carte);learn(ed.ps,1);dernier=ed.ps;tour++;$('dl2').close();say('Look validé : il est dans Mes looks.');suivant()}catch{$('lerr').textContent="L'enregistrement a échoué. Réessayez."}};
+$('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr').textContent='Ajoutez au moins une pièce.';
+  if(ed.l){const l=ed.l,s=$('lookS').value,n=$('lookName').value.trim(),nom=!n||n===l.nom&&n===title(find(l))?title(ed.ps)||n||'Ma tenue':n; // un nom automatique suit les pièces
+    try{await db.doc('looks/'+l.id).update({nom,saison:s,pieces:ed.ps.map(v=>v.id),note:/^Pour /.test(l.note||'')?raison({ps:ed.ps,s,why:note(ed.ps,s,'').why,occ:''}):l.note||''});$('dl2').close();say(s===l.saison?'Look modifié.':`Look modifié : il est maintenant dans ${S[s]}.`);draw()}catch{$('lerr').textContent="L'enregistrement a échoué. Réessayez."}return}
+  try{await keep(ed.ps,$('lookS').value,$('lookName').value.trim());await sortir(carte);learn(ed.ps,1);dernier=ed.ps;tour++;$('dl2').close();say('Look validé : il est dans Mes looks.');suivant()}catch{$('lerr').textContent="L'enregistrement a échoué. Réessayez."}};
 for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opts(k);
 $('fSaisons').innerHTML='<label style="flex-basis:100%"><input type="checkbox" id="sTout">Toutes les saisons</label>'+Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
 const nomS=l=>l.length===4?'Toutes les saisons':l.map(k=>S[k]).join(', '),sum=()=>{const l=Object.keys(S).filter(k=>$('s-'+k).checked);$('sTout').checked=l.length===4;$('sSum').textContent=nomS(l)||'Choisir…'};
