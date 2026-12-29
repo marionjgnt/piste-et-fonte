@@ -301,7 +301,9 @@ function ceintures(ps,l,serre){ // serre : effet ceinturé voulu pour cette tenu
 // Accords décidés par la personne entre DEUX ARTICLES PRÉCIS (par identifiant, jamais par type) : 'oui' ou 'non'.
 const cle=(a,b)=>[a,b].sort().join('|'), accord=(a,b)=>accords[cle(a.id,b.id)], va=(v,ps)=>ps.every(x=>accord(v,x)!=='non');
 const paires=ps=>ps.flatMap((a,i)=>ps.slice(i+1).map(b=>[a,b]));
+const estPull=v=>GENRE[v.produit]==='pull'; // pull, pull col roulé, sweat
 function interdit(ps){
+  if(ps.filter(estPull).length>1)return true; // jamais deux pulls l'un sur l'autre, même notés superposables
   for(const [a,b] of paires(ps)){const k=accord(a,b);if(k==='non')return true;
     if(k!=='oui'&&[a.produit,b.produit].sort().join()==='Blazer,Robe')return true} // pas de blazer sur une robe, sauf accord donné
   // Look refusé sans explication : il ne revient pas, ni sa copie à une pièce près.
@@ -320,7 +322,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const portes=new Set(looks.flatMap(l=>arr(l.pieces))),serre=avec?.produit==='Ceinture'||Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
   for(let t=0;t<400;t++){vise=t%2&&visables.length?one(visables):null;
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<.22),ps=[];
-    if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id);ps.push(a,pick('bas'));if(s!=='ete'&&im!=='dessus'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
+    if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id&&!(estPull(v)&&estPull(a)));ps.push(a,pick('bas'));if(s!=='ete'&&im!=='dessus'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
     const tops=ps.filter(v=>role0(v)==='haut').length;
     if(tops<2&&has('dessus')&&(im==='dessus'||Math.random()<{hiver:1,automne:.6,printemps:.45,ete:0}[s]))ps.push(pick('dessus'));
     if(has('chaussures'))ps.push(pick('chaussures'));
