@@ -84,6 +84,9 @@ function peel(m, d, w, h) {
   const rim = []; for (let x = 0; x < w; x += 3) rim.push(x, (h - 1) * w + x); for (let y = 0; y < h; y += 3) rim.push(y * w, y * w + w - 1);
   const med = c => rim.map(i => d[i * 4 + c]).sort((a, b) => a - b)[rim.length >> 1], M = [med(0), med(1), med(2)], gap = i => Math.hypot(d[i * 4] - M[0], d[i * 4 + 1] - M[1], d[i * 4 + 2] - M[2]);
   const flat = rim.filter(i => gap(i) < 18).length > rim.length * .8, veil = i => flat && m[i] < .85 && gap(i) < 40;
+  // Vêtement clair sur fond clair : les couleurs ne départagent plus rien, on garderait des trous. Le premier masque suffit.
+  const in_ = []; for (let i = 0; i < m.length; i += 11) if (m[i] > .9) in_.push(i);
+  const mid = c => in_.map(i => d[i * 4 + c]).sort((a, b) => a - b)[in_.length >> 1]; if (in_.length && Math.hypot(mid(0) - M[0], mid(1) - M[1], mid(2) - M[2]) < 32) return;
   while (top) { const p = todo[--top], x = p % w; for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < m.length && !out[q] && (isBg(q) || veil(q))) { out[q] = 1; cut++; todo[top++] = q; } }
   if (cut > area * .4) return; // trop retiré : le vêtement ressemble au fond, on garde le premier masque
   const o = m.slice(); for (let i = 0; i < m.length; i++) if (out[i]) o[i] = 0;
