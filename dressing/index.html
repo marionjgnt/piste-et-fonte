@@ -84,6 +84,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--k)}[role=alert]{c
 <label><span id="cl">Coupe</span><select id="fCoupe" required></select></label>
 <div id="lMM"><label>Matière<select id="fMatiere"></select></label></div>
 <div id="lSup"><label>Se porte par-dessus un autre vêtement ?<select id="fSup" required><option value="">Choisir…</option><option value="oui">Oui, superposable</option><option value="non">Non</option></select></label><p id="supT"></p></div>
+<div id="lCei"><label><span id="ceiL"></span><select id="fCei"><option value="">Choisir…</option><option value="oui">Oui</option><option value="non">Non</option></select></label><p id="ceiT"></p></div>
 <label for="sSum">Saisons</label><details id="sList"><summary id="sSum"></summary><div class="r" id="fSaisons"></div></details>
 <p id="ferr" role="alert"></p>
 <div class="r"><button class="b go" id="ok">Enregistrer</button><button type="button" class="b" data-close>Annuler</button><button type="button" class="b" id="del">Supprimer</button></div></form></dialog>
@@ -117,6 +118,8 @@ const src=v=>v.d?art(v):/^img\/[\w.-]+$/.test(v.img)?v.img:/^\w{32}$/.test(v.img
 const pic=v=>`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy">`;
 const op=l=>l.map(x=>`<option>${esc(x)}</option>`).join('');
 const opts=k=>k==='coupe'?op(cuts('')):k==='produit'?Object.entries(P).map(([g,l])=>`<optgroup label="${g}">${op(l)}</optgroup>`).join(''):op(O[k]);
+// Articles pour lesquels on demande s'ils ont déjà leur ceinture.
+const CEI=['Robe','Combinaison','Blazer','Veste','Manteau','Trench'], ceiVide=v=>v.produit==='Ceinture'?v.taille==null:CEI.includes(v.produit)&&v.ceinture==null;
 const LAY=['Pull','Pull sans manches','Pull col roulé','Gilet','Sweat',...P['Vestes et manteaux']], asks=x=>['Hauts','Vestes et manteaux'].includes(fam(x));
 
 const sea=v=>!st.s||!v.produit||arr(v.saisons).includes(st.s);
@@ -217,6 +220,8 @@ function note(ps,s,occ){
   if(sh?.coupe==='Botte haute'){if(low?.produit==='Short'){clash+=1;n-=3}else if(low&&['Baggy','Large','Costume large'].includes(low.coupe))n-=1.5;else if(['Jupe'].includes(low?.produit)||rb||fit(low)){n+=1;why.push('des bottes hautes qui se voient bien avec ce bas')}}
   if(low?.produit==='Legging'&&sh&&sh.coupe!=='Basket')n-=3;
   if(top.length>1&&role0(o)==='haut')why.push(`le ${o.produit.toLowerCase()} se porte par-dessus`);
+  const be=ps.find(v=>v.produit==='Ceinture'&&v.taille===true),bz=main.find(v=>v.produit==='Blazer'&&v.ceinture===false);
+  if(be&&(rb||bz)){why.unshift(`la ceinture marque la taille sur ${rb?rb.produit==='Robe'?'la robe':'la combinaison':'le blazer'}`)}
   const all=top.concat(low||[],rb||[],sh||[]);if(cols.length===1&&all.length>2)n-=1;
   n+=new Set(cols.filter(c=>arr(prof.aime).includes(c))).size*1.2;
   const met=[...new Set(ps.filter(v=>['Bijou','Montre'].includes(v.produit)).map(v=>v.couleur))];if(met.length>1)n-=1.5;
@@ -244,6 +249,14 @@ function change(a,b){
   const m=x=>com.some(v=>role0(v)===x);if(m('robe')||m('haut')&&m('bas'))return 0;
   return Math.min(poids(a),poids(b))-poids(com);
 }
+// Ceintures possibles : jamais si une pièce a déjà la sienne ; sur une robe, seulement une ceinture faite pour marquer la taille, et si l'on sait que la robe n'en a pas.
+function ceintures(ps,l,serre){ // serre : effet ceinturé voulu pour cette tenue (environ 1 fois sur 3)
+  if(ps.some(v=>v.ceinture===true))return [];
+  const rb=ps.find(v=>role0(v)==='robe'),low=ps.find(v=>role0(v)==='bas'),bz=ps.some(v=>v.produit==='Blazer'&&v.ceinture===false);
+  if(rb)return rb.ceinture===false&&serre?l.filter(v=>v.taille===true):[];
+  if(bz)return serre?l.filter(v=>v.taille===true):low?.produit==='Legging'?[]:l.filter(v=>v.taille!==true);
+  return low&&low.produit!=='Legging'?l:[];
+}
 let recent=[];
 // mix : complète les vêtements de la personne avec des pièces du catalogue dessiné (1 ou 2 pièces à trouver par tenue).
 function compose(pool,s,vus,{loose,mix}={}){
@@ -252,7 +265,7 @@ function compose(pool,s,vus,{loose,mix}={}){
   const g=k=>by[k]||[],d=k=>['haut','bas','robe','dessus','chaussures'].includes(k)&&ide[k]||[],has=k=>g(k).length||d(k).length,pick=k=>g(k).length&&(!d(k).length||Math.random()<.6)?one(g(k)):one(d(k));
   if(!(has('haut')&&has('bas'))&&!has('robe'))return null;
   const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
-  let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
+  const serre=Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
   for(let t=0;t<400;t++){
     const r=has('robe')&&(!has('haut')||!has('bas')||Math.random()<.22),ps=[];
     if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id);ps.push(a,pick('bas'));if(s!=='ete'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
@@ -262,8 +275,9 @@ function compose(pool,s,vus,{loose,mix}={}){
     if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
     if(g('sac').length)ps.push(one(g('sac')));
     const ecart=vus.reduce((m,x)=>m<2?m:Math.min(m,change(ps,x)),9);if(ecart<2)continue;
-    const kinds=[...new Set(g('petit').map(v=>v.produit))].sort(()=>Math.random()-.5).sort((a,b)=>(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
-    for(const k of kinds.filter(k=>!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max))ps.push(one(g('petit').filter(v=>v.produit===k)));
+    const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit))){const l=dispo(k);if(l.length)choix[k]=l}
+    const kinds=Object.keys(choix).sort(()=>Math.random()-.5).sort((a,b)=>(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
+    for(const k of kinds.filter(k=>!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max))ps.push(one(choix[k]));
     const x=note(ps,s,occ);if(x.clash&&!loose)continue;if(ecart>2)x.n+=4; // 3 pièces différentes, c'est mieux que 2
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
     for(const v of ps)if(role0(v)!=='petit'){if(last.includes(v.id))x.n-=['haut','bas','robe'].includes(role0(v))?7:role0(v)==='dessus'?3:1;else if(lately.includes(v.id))x.n-=1.6;if(lately.includes(v.produit+v.couleur)||role0(v)!=='chaussures'&&lately.includes(v.produit))x.n-=.7}
@@ -302,7 +316,7 @@ function more(n=6){
 }
 function tenue(){
   if(!ready)return;st.mode='moi';
-  const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere]):0]);if(x===sig)return;sig=x;
+  const x=JSON.stringify([st.mode,st.s,prof,st.mode==='moi'?items.map(v=>[v.id,v.img,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.taille,v.ceinture]):0]);if(x===sig)return;sig=x;
   feed=[];recent=[];seen=looks.map(find);$('feed').innerHTML='';$('fend').hidden=true;$('vTenue').scrollTop=0;
   $('fp').textContent='Des tenues faites uniquement avec vos vêtements. D’un look à l’autre, au moins 2 pièces changent vraiment.';more(8);
 }
@@ -370,7 +384,7 @@ function draw(){
 function grille(){
   const list=items.filter(v=>Object.entries(st.f).every(([k,x])=>!x||(k==='saison'?arr(v.saisons).includes(x):v[k]===x))).sort((a,b)=>b.id.localeCompare(a.id,'fr',{numeric:true})),n=items.length;
   $('nb').textContent=n?(list.length<n?list.length+' sur '+n+' articles':n+(n>1?' articles':' article')):'';$('all').hidden=list.length===n;
-  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.motif!=='Uni'&&v.motif,v.coupe].filter(Boolean).join(', '))}</span>${v.produit&&tissu(v.produit)&&!(v.motif&&v.matiere)?'<span>Motif et matière à préciser</span>':''}${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
+  $('grid').innerHTML=list.map(v=>`<button type="button" class="item" data-id="${esc(v.id)}">${pic(v)}<b>${esc(v.produit?v.nom:'À compléter')}</b><span>${esc([v.couleur,v.motif!=='Uni'&&v.motif,v.coupe].filter(Boolean).join(', '))}</span>${v.produit&&tissu(v.produit)&&!(v.motif&&v.matiere)?'<span>Motif et matière à préciser</span>':''}${v.produit&&ceiVide(v)?'<span>Ceinture : à préciser</span>':''}${v.img?'':'<span>'+esc(cutState(v.id)||'Fond à enlever')+'</span>'}</button>`).join('');
   $('gn').hidden=!ready||list.length>0;$('gn').textContent=items.length?'Aucun vêtement avec ces choix.':'Votre dressing est vide. Touchez « Ajouter » pour y mettre un premier vêtement.';
 }
 function mesLooks(){
@@ -401,16 +415,17 @@ $('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr
 for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opts(k);
 $('fSaisons').innerHTML=Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
 const sum=()=>$('sSum').textContent=Object.keys(S).filter(k=>$('s-'+k).checked).map(k=>S[k]).join(', ')||'Choisir…';$('fSaisons').onchange=sum;
-const setCut=x=>{const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
+const setCut=x=>{const be=x==='Ceinture',ce=be||CEI.includes(x);$('lCei').hidden=!ce;$('fCei').required=ce;if(!ce)$('fCei').value='';$('ceiL').textContent=be?'Peut-elle marquer la taille sur une robe ou un blazer ?':'A déjà une ceinture ?';$('ceiT').textContent=be?'Oui pour une ceinture fine, large ou à nouer qui se voit. Non pour une ceinture qui sert juste à tenir un jean.':'Si oui, aucune autre ceinture ne sera ajoutée par-dessus.';const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
 const F={nom:'fNom',produit:'fProduit',couleur:'fCouleur',coupe:'fCoupe',motif:'fMotif',matiere:'fMatiere'};
 $('fMotif').innerHTML='<option value="">Aucun motif (uni)</option>'+op(MOTIF.slice(1));$('fMatiere').innerHTML='<option value="">Choisir…</option>'+op(MATIERE);
-const read=()=>({superpose:{oui:true,non:false}[$('fSup').value]??null,...Object.fromEntries(Object.entries(F).map(([k,i])=>[k,$(i).value.trim()])),saisons:Object.keys(S).filter(k=>$('s-'+k).checked)});
+const read=()=>({[$('fProduit').value==='Ceinture'?'taille':'ceinture']:{oui:true,non:false}[$('fCei').value]??null,superpose:{oui:true,non:false}[$('fSup').value]??null,...Object.fromEntries(Object.entries(F).map(([k,i])=>[k,$(i).value.trim()])),saisons:Object.keys(S).filter(k=>$('s-'+k).checked)});
 function open(id,form){let v=form||items.find(x=>x.id===id);if(!v)return;if(!form&&!v.produit&&v.article)v={...v,produit:v.article};st.edit=id;$('dlg').dataset.id=id;const it=items.find(x=>x.id===id);if(it)$('fImg').src=src(it);
   $('fSup').value=v.superpose===true?'oui':v.superpose===false?'non':'';
+  {const c=v.produit==='Ceinture'?v.taille:v.ceinture;$('fCei').value=c===true?'oui':c===false?'non':''}
   setCut(v.produit);
   for(const k in F){const e=$(F[k]),x=k==='motif'&&v[k]==='Uni'?'':v[k]??'';if(e.options&&x&&![...e.options].some(o=>o.value===x))e.add(new Option(x));e.value=x}
   for(const k in S)$('s-'+k).checked=arr(v.saisons).includes(k);sum();$('dt').textContent='Fiche du vêtement';$('del').textContent='Supprimer';$('ferr').textContent='';$('sList').open=false;$('dlg').showModal()}
-$('fProduit').onchange=e=>{$('fSup').value='';setCut(e.target.value)};
+$('fProduit').onchange=e=>{$('fSup').value=$('fCei').value='';setCut(e.target.value)};
 let dest='vetements',kind='';const pick=c=>{if(!db||!assets)return say("L'ajout de photo n'est pas disponible dans cette vue.");dest=c;$('fPhoto').value='';$('fPhoto').click()};
 $('pProd').innerHTML='<option value="">Choisir…</option>'+opts('produit');
 const tip=()=>{const x=$('pProd').value,f=fam(x),k=SIL[f];$('tip').hidden=$('shoot').disabled=!x;$('tipT').textContent=TIP[x]||TIP[f]||'';$('tipP').setAttribute('d',PIC[x]||(k?R[k][2]:PIC.x))};
