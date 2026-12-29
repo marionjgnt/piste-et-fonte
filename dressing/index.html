@@ -228,7 +228,7 @@ const drawn={}, art=v=>drawn[v.id]||=DR[v.d](HEX[v.couleur]);
 
 // ---- Création de tenues : même règle pour les idées et pour vos vêtements.
 // Jamais proposé dans ces saisons, même si la fiche l'autorise.
-const NEVER={ete:['Manteau','Doudoune','Écharpe','Bonnet','Cagoule','Cape','Pull col roulé','Botte haute','Botte fourrée'],hiver:['Short','Bermuda','Tong','Tong à talon','Sandales'],printemps:['Doudoune','Botte fourrée'],automne:['Tong','Tong à talon']};
+const NEVER={ete:['Manteau','Doudoune','Écharpe','Bonnet','Cagoule','Cape','Pull col roulé','Botte haute','Botte fourrée'],hiver:['Short','Bermuda','Tong','Tong à talon','Sandales'],printemps:['Doudoune','Botte fourrée','Bonnet','Cagoule'],automne:['Tong','Tong à talon','Bonnet','Cagoule']};
 const okay=(v,s)=>!!v.produit&&arr(v.saisons).includes(s)&&!NEVER[s].includes(v.produit)&&!NEVER[s].includes(v.coupe)&&!(s==='ete'&&['Laine','Cachemire','Velours','Fourrure','Matelassé'].includes(v.matiere))&&!(s==='hiver'&&v.matiere==='Lin');
 const role0=v=>({Hauts:'haut',Bas:'bas','Pièces entières':'robe','Vestes et manteaux':'dessus',Chaussures:'chaussures'})[fam(v.produit)]||(v.produit==='Sac'?'sac':v.produit==='Autre produit'?'':'petit');
 const STY={Casual:['T-shirt','T-shirt manches longues','Jean','Pull','Basket','Botte fourrée','Veste','Veste sans manches','Gilet'],Chic:['Blazer','Costume droit','Costume large','Chemisier','Escarpin','Trench','Manteau','Talon aiguille','Talon haut','À main','Montre'],Minimaliste:['Chemise','Pull col roulé','Droit','Costume droit','Mocassin','Manteau','Noir','Blanc','Écru','Gris','Gris perle','Taupe'],Bohème:['Santiag','Blouse','Midi','Longue','Sandales','Cabas','Chapeau','Camel','Beige','Terracotta'],Streetwear:['Sweat','Cargo','Baggy','Oversize','Basket','Doudoune','Banane'],Sportif:['Legging','Sweat','Basket','Doudoune','Sac à dos'],Romantique:['Robe','Chemisier','Ballerine','Rose','Rose pastel','Vieux rose','Lilas','Jupe','Blouse','Midi'],Rock:['Santiag','Blouson','Noir','Botte haute','Mini','Slim','Skinny','Ceinture'],Vintage:['Santiag','Flare','Bootcut','Marron','Camel','Trench','Mocassin','Lunettes'],Preppy:['Polo','Mocassin','Pull sans manches','Plissée','Blazer','Bleu foncé','Bleu marine','T-shirt manches longues']};
@@ -339,6 +339,8 @@ function interdit(ps){
   // Look refusé sans explication : il ne revient pas, ni sa copie à une pièce près.
   const ids=grandes(ps).map(v=>v.id);return refus.some(l=>{const o=l.split(','),n=o.filter(i=>ids.includes(i)).length;return n>1&&Math.min(o.length,ids.length)-n<2||n===o.length&&n===ids.length});
 }
+// Looks de base (demande du 29/12/2026). Hiver : un pull, parfois un haut dessous, et un manteau. Automne : plutôt un pull et une veste moins chaude.
+const SM=['Pull sans manches','Gilet'], enPull=v=>estPull(v)||v.produit==='Pull sans manches', LOURD=['Manteau','Doudoune'], ML=['T-shirt manches longues','Chemise','Chemisier','Blouse','Pull col roulé'], CHAUD=['Écharpe','Bonnet','Cagoule'];
 let recent=[];
 // mix : complète les vêtements de la personne avec des pièces du catalogue dessiné (1 ou 2 pièces à trouver par tenue).
 function compose(pool,s,vus,{loose,mix,avec}={}){
@@ -351,19 +353,29 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const need=['haut','bas','robe','dessus','chaussures'].reduce((t,k)=>t+g(k).length,0)<5?1:2; // petit dressing : une pièce à soi suffit
   const capes=g('petit').filter(v=>v.produit==='Cape'),TETE=['Chapeau','Bonnet','Cagoule'],COU=['Écharpe','Foulard'];
   const portes=new Set(looks.flatMap(l=>arr(l.pieces))),serre=avec?.produit==='Ceinture'||Math.random()<.35;let best=null,bn=-1e9;const lately=recent.slice(-5).flat(),last=recent.at(-1)||[];
+  const couche=Math.random()<.5; // un look sur deux environ a un haut sous le pull (toujours sous un pull sans manches)
+  const froid=s==='hiver'||s==='automne',parmi=l=>{const c=vise?l.filter(v=>cl(v).some(x=>vise.includes(x))):[];return one(c.length?c:l)};
   for(let t=0;t<400||!best&&t<3000;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
     vise=t%2&&visables.length?one(visables):null;
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<.22),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&Math.random()<.25?one(capes):null; // la cape se porte à la place d'une veste ou d'un manteau
-    if(r)ps.push(pick('robe'));else{const a=pick('haut'),un=g('haut').filter(v=>v.superpose===false&&v.id!==a.id&&!(estPull(v)&&estPull(a)));ps.push(a,pick('bas'));if(s!=='ete'&&im!=='dessus'&&a.superpose&&un.length&&Math.random()<.4)ps.unshift(one(un))}
-    const tops=ps.filter(v=>role0(v)==='haut').length;
-    if(cape)ps.push(cape);else if(tops<2&&has('dessus')&&(im==='dessus'||Math.random()<{hiver:1,automne:.6,printemps:.45,ete:0}[s]))ps.push(pick('dessus'));
+    if(r)ps.push(pick('robe'));else{
+      const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true);let a,sous=null;
+      if(froid&&pulls.length&&(im!=='haut'||bases.includes(avec))&&(s==='hiver'||im==='haut'||Math.random()<.85)){a=parmi(pulls);if(im==='haut')sous=avec}else a=pick('haut');
+      if(!sous&&s!=='ete'&&(enPull(a)||a.superpose)){ // sous un pull sans manches : un haut à manches longues de préférence
+        const nu=a.produit==='Pull sans manches',l=[...bases,...nu?pulls.filter(v=>v.produit==='Pull col roulé'):[]].filter(v=>v.id!==a.id),ml=nu?l.filter(v=>ML.includes(v.produit)):l,c=ml.length?ml:l;
+        if(c.length&&(nu||couche||t>=400))sous=parmi(c)}
+      if(sous)ps.push(sous);ps.push(a,pick('bas'))}
+    // la veste ou le manteau, à côté : toujours en hiver, presque toujours en automne
+    {const D=g('dessus').filter(v=>!r||v.produit!=='Blazer'),l=s==='hiver'?D.filter(v=>LOURD.includes(v.produit)):s==='automne'?D.filter(v=>!LOURD.includes(v.produit)):D,c=l.length?l:D;
+      if(cape)ps.push(cape);else if(im==='dessus')ps.push(avec);else if(c.length&&Math.random()<{hiver:1,automne:.92,printemps:.45,ete:0}[s])ps.push(parmi(c))}
     if(has('chaussures'))ps.push(pick('chaussures'));
     if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
     if(interdit(ps))continue;
     {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'||v===avec));if(l.length)ps.push(one(l))}
     let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
-    const kinds=Object.keys(choix).sort(()=>Math.random()-.5).sort((a,b)=>im==='petit'&&(b===avec.produit)-(a===avec.produit)||(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
+    const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
+    const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if([TETE,COU].some(l=>l.includes(k)&&ps.some(v=>l.includes(v.produit))))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit||v===avec));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
     const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
@@ -382,10 +394,36 @@ const so=Object.entries(S).map(([k,l])=>`<option value="${k}">${l}</option>`).jo
 // Planche : [gauche, haut, largeur, hauteur] en % ; les petits accessoires descendent à gauche.
 const B={haut:[27,0,56,42],dessus:[36,0,58,44],bas:[24,40,44,60],robe:[24,2,52,92],sac:[60,42,40,26],chaussures:[54,82,44,17]}, Z=['haut','bas','robe','dessus','petit','sac','chaussures'];
 const PET=[[0,8],[1,28],[0,48],[2,67],[78,2],[80,22]];
+// Repères d'un haut détouré, en parts de sa largeur : t = largeur du buste, c = son milieu, e = hauteur des épaules, h = hauteur. Mesurés une fois, puis la planche est redessinée.
+const geos={};let geoT=0;
+function mesure(im){
+  const W=120,H=Math.max(1,Math.round(W*im.naturalHeight/im.naturalWidth)),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,on=(x,y)=>d[(y*W+x)*4+3]>90;let n=0,sx=0;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(on(x,y)){n++;sx+=x}
+  if(!n||n>W*H*.97)return null; // photo pas encore détourée
+  const mx=Math.round(sx/n),run=y=>{let x=mx;if(!on(x,y)){let k=1;while(k<W*.2&&!on(Math.min(W-1,mx+k),y)&&!on(Math.max(0,mx-k),y))k++;x=on(Math.min(W-1,mx+k),y)?mx+k:mx-k;if(x<0||x>=W||!on(x,y))return null}let a=x,b=x;while(a>0&&on(a-1,y))a--;while(b<W-1&&on(b+1,y))b++;return [a,b]};
+  const l=[];for(let y=Math.round(H*.4);y<H*.85;y++){const q=run(y);if(q)l.push(q)}if(!l.length)return null;
+  l.sort((a,b)=>a[1]-a[0]-b[1]+b[0]);const m=l[Math.floor(l.length*.3)],t=m[1]-m[0]+1;let e=0;while(e<H*.4){const q=run(e);if(q&&q[1]-q[0]+1>=t*.75)break;e++}
+  return {t:t/W,c:(m[0]+m[1])/2/W,e:e/W,h:H/W};
+}
+function geo(v){
+  const u=src(v);if(!u)return null;if(u in geos)return geos[u];geos[u]=null;const im=new Image;
+  im.onload=()=>{try{geos[u]=mesure(im)}catch{}if(geos[u]){clearTimeout(geoT);geoT=setTimeout(()=>{if(busy)return;if(st.view==='tenue')poser();else if(['looks','creations','article'].includes(st.view))draw()},60)}};im.src=u;return null;
+}
+// Deux hauts portés l'un sur l'autre : épaules et buste alignés, le haut du dessous derrière. Renvoie [gauche, haut, largeur, hauteur] en % pour chacun.
+function couches(ps,zone){
+  const T=ps.filter(v=>role0(v)==='haut'),rg=v=>SM.includes(v.produit)?3:estPull(v)?2:v.superpose===true?1:0;if(T.length!==2||rg(T[0])===rg(T[1]))return null;
+  const [o,u]=rg(T[0])>rg(T[1])?T:[T[1],T[0]],go=geo(o),gu=geo(u);if(!go||!gu)return null;
+  const wo=1/go.t,wu=.96/gu.t,O=[-go.c*wo,-go.e*wo,wo,go.h*wo],U=[-gu.c*wu,-gu.e*wu-.05,wu,gu.h*wu]; // le col du dessous dépasse un peu
+  const x0=Math.min(O[0],U[0]),y0=Math.min(O[1],U[1]),X=Math.max(O[0]+O[2],U[0]+U[2])-x0,Y=Math.max(O[1]+O[3],U[1]+U[3])-y0,f=Math.min(zone[2]/X,zone[3]*1.25/Y);
+  const place=b=>[zone[0]+(zone[2]-X*f)/2+(b[0]-x0)*f,zone[1]+zone[3]-Y*f/1.25+(b[1]-y0)*f/1.25,b[2]*f,b[3]*f/1.25];
+  return {[o.id]:[...place(O),2],[u.id]:[...place(U),0]};
+}
 function board(ps,edit){
   const cap=v=>v.produit==='Cape',hauts=ps.filter(v=>['haut','dessus'].includes(role0(v))||cap(v)),rb=ps.some(v=>role0(v)==='robe'),over=hauts.length>1||rb?hauts.find(v=>role0(v)==='dessus')||hauts.find(cap)||hauts.find(v=>v.superpose):null;let n=0;
-  return ps.map(v=>{let k=cap(v)?'dessus':role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(['Botte haute','Santiag'].includes(v.coupe))b=[60,68,34,32];if(hauts.length>2&&!rb)b=v===over?[52,0,46,40]:k==='haut'?[[17,4,44,37],[34,2,44,38]][hauts.filter(x=>x!==over).indexOf(v)]||b:b;if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;
-    const css=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;z-index:${Z.indexOf(k)}`,im=`object-position:50% ${k==='bas'?0:k==='haut'||k==='dessus'?100:50}%`;
+  const veste=over&&role0(over)!=='haut',pair=edit||rb?null:couches(ps,veste?[17,1,43,41]:[24,0,56,42]);
+  return ps.map(v=>{let k=cap(v)?'dessus':role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(['Botte haute','Santiag'].includes(v.coupe))b=[60,68,34,32];if(hauts.length>2&&!rb)b=v===over?[52,0,46,40]:k==='haut'?[[17,4,44,37],[34,2,44,38]][hauts.filter(x=>x!==over).indexOf(v)]||b:b;if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;else if(veste&&(pair||hauts.length===2))b=v===over?[60,0,40,42]:k==='haut'?[17,1,43,41]:k==='petit'?[b[0],b[1],17,15]:b; // la veste à côté
+    const q=pair?.[v.id];if(q)b=q;
+    const css=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;z-index:${q?q[4]:Z.indexOf(k)}`,im=`object-position:50% ${k==='bas'?0:k==='haut'||k==='dessus'?100:50}%`;
     return edit?`<button type="button" data-id="${esc(v.id)}" aria-pressed="${v.id===edit.cur}" aria-label="Changer : ${esc(v.nom)}" style="${css}"><img src="${src(v)}" alt="" style="${im}"></button>`:`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy" style="${css};${im}">`}).join('');
 }
 const idea=v=>arr(v.idee).map(i=>IDEES.find(x=>x.id===i)).filter(Boolean);
