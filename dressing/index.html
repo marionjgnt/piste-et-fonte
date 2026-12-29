@@ -153,7 +153,7 @@ const CEI=['Robe','Combinaison','Blazer','Veste','Manteau','Trench'], ceiVide=v=
 const LAY=['Pull','Pull sans manches','Pull col roulé','Gilet','Sweat',...P['Vestes et manteaux']], asks=x=>['Hauts','Vestes et manteaux'].includes(fam(x));
 
 const sea=v=>!st.s||!v.produit||arr(v.saisons).includes(st.s);
-const MOTIF=['Uni','Marinière','Rayé','Fleuri','Pois','Carreaux','Vichy','Tartan','Pied-de-poule','Léopard ou animal','Paisley','Géométrique','Tie and dye','Logo ou dessin','Autre motif'], MATIERE=['Coton','Jean','Lin','Laine','Cachemire','Maille','Soie ou satin','Dentelle','Mousseline','Velours','Cuir','Daim','Fourrure','Matelassé','Synthétique','Autre matière'];
+const MOTIF=['Uni','Marinière','Rayé','Fleuri','Pois','Carreaux','Vichy','Tartan','Pied-de-poule','Léopard ou animal','Paillettes','Paisley','Géométrique','Tie and dye','Logo ou dessin','Autre motif'], MATIERE=['Coton','Jean','Lin','Laine','Cachemire','Maille','Soie ou satin','Dentelle','Mousseline','Velours','Cuir','Daim','Fourrure','Matelassé','Synthétique','Autre matière'];
 const tissu=x=>!!x&&(fam(x)!=='Accessoires'||['Sac','Écharpe','Chapeau','Ceinture'].includes(x));
 // ---- Catalogue dessiné : sert d'idées tant que le dressing est vide, et d'inspiration ensuite.
 const HEX={Blanc:'#f7f5f0',Écru:'#ece3d0',Beige:'#d8c3a0',Camel:'#b98549',Marron:'#54362a',Noir:'#1d1c1e',Gris:'#9a9a9c','Bleu clair':'#9dbbd8','Bleu foncé':'#2b3f5e',Vert:'#5f8a5a',Kaki:'#6d6b45',Jaune:'#eac54f',Orange:'#dd7a3a',Rouge:'#b8272d',Bordeaux:'#6a1f2e',Rose:'#e6a3b4',Violet:'#6f4a9e',Doré:'#d6a63c',Argenté:'#b9bec4',Multicolore:'#d98c6a','Taupe':'#8b7d72','Bleu marine':'#1c2745','Bleu pastel':'#bcd3ea','Bleu ciel':'#8ec5ee','Bleu roi':'#2546b8','Bleu turquoise':'#2bb8c4','Bleu pétrole':'#1f5563','Bleu brut':'#262f4a','Vert sauge':'#a3b096','Vert olive':'#5c6117','Vert bouteille':'#1d4634','Vert émeraude':'#14895c','Vert pastel':'#bfe0c0','Jaune moutarde':'#cc9a24','Jaune pastel':'#f6e9a4','Terracotta':'#b9603f','Corail':'#f2796a','Vieux rose':'#c08d8f','Rose pastel':'#f5cfd8','Fuchsia':'#d0217f','Lilas':'#c3aedb','Mauve':'#a5839f','Violet pastel':'#d6c8ec','Prune':'#5e2a4d','Aubergine':'#3d2136','Gris perle':'#cfcfcd','Gris anthracite':'#3f4247','Marron moyen':'#7a4e33','Marron foncé':'#35251b',Abricot:'#eba47a','Vert pomme':'#86b32d','Rose framboise':'#b72d5c','Vert citron':'#c6cb2f','Violet lavande':'#8d7fc6','Brun olive':'#5a4826','Violet foncé':'#3a2a68'};
@@ -246,9 +246,10 @@ function note(ps,s,occ){
   else if(acc.length>2){clash+=2;n-=6}else if(acc.length>1)n-=3;else if(acc.length){n+=.7;why.push(cols.length>1?`une seule couleur forte (${acc[0].toLowerCase()}) avec des tons neutres`:`un look tout en ${acc[0].toLowerCase()}`)}else why.push(cols.length>1?`des couleurs neutres qui vont ensemble : ${lis(cols.slice(0,3).map(c=>c.toLowerCase()))}`:`un look tout en ${cols[0].toLowerCase()}`);
   if(sh&&sa&&sh.couleur===sa.couleur){n+=1;why.push('le sac rappelle les chaussures')}
   const pal=pals.filter(p=>p.aime).flatMap(p=>arr(p.couleurs)).filter(c=>/^#[0-9a-f]{6}$/i.test(c));for(const c of acc)if(pal.some(p=>far(p,HEX[c]||'#888888')<70))n+=1.5;
-  // motifs
-  const mo=main.filter(v=>v.motif&&v.motif!=='Uni'),kinds=[...new Set(mo.map(v=>v.motif))];
-  if(kinds.length>1){clash+=2;n-=6}else if(mo.length>1){clash+=1;n-=3}else if(mo.length&&main.filter(v=>v.motif==='Uni').length>1){n+=.8;why.push(`un seul motif (${mo[0].motif.toLowerCase()}), le reste est uni`)}
+  // motifs : les paillettes sont le seul motif qui se marie avec un autre
+  const pa=main.filter(v=>v.motif==='Paillettes'),mo=main.filter(v=>v.motif&&v.motif!=='Uni'&&v.motif!=='Paillettes'),kinds=[...new Set(mo.map(v=>v.motif))];
+  if(kinds.length>1){clash+=2;n-=6}else if(mo.length>1){clash+=1;n-=3}else if(mo.length&&pa.length)why.push(`des paillettes avec un motif (${mo[0].motif.toLowerCase()})`);else if(mo.length+pa.length===1&&main.filter(v=>v.motif==='Uni').length>1){n+=.8;why.push(`un seul motif (${[...mo,...pa][0].motif.toLowerCase()}), le reste est uni`)}
+  if(pa.length>1){clash+=1;n-=3}
   // volumes
   const o=top.at(-1),big=v=>v&&AMPLE.includes(v.coupe),fit=v=>v&&PRES.includes(v.coupe);
   if(low&&o){if(big(o)&&big(low))n-=1;else if(big(low)&&fit(o)){n+=1.2;why.push('un haut près du corps qui équilibre un bas ample')}else if(fit(low)&&big(o)){n+=1.2;why.push('un haut ample qui équilibre un bas ajusté')}}
@@ -272,7 +273,7 @@ function note(ps,s,occ){
     for(const x of [v.produit,v.coupe,v.couleur])n+=(+gouts[x]||0)*.25;
     if(occ&&role0(v)!=='petit'){const [plus,moins]=OCC[occ];if(t.some(x=>plus.includes(x))){ok++;n+=.8}if(t.some(x=>moins.includes(x))){ok-=9;n-=4}}}
   const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
-  return {n:n+Math.random()*3,clash,why,occ:ok>1?occ:''};
+  return {n:n+Math.random()*3,clash,melange:kinds.length>1,why,occ:ok>1?occ:''};
 }
 // Un look n'est nouveau que si au moins 2 pièces changent VRAIMENT par rapport à chaque look déjà montré ou gardé.
 // Deux pièces qui se ressemblent à l'œil (deux jeans bleus, deux pulls noirs) comptent comme la même pièce.
@@ -331,7 +332,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     const kinds=Object.keys(choix).sort(()=>Math.random()-.5).sort((a,b)=>im==='petit'&&(b===avec.produit)-(a===avec.produit)||(b==='Bijou')-(a==='Bijou')),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit||v===avec));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
-    const x=note(ps,s,occ);if(x.clash&&!loose)continue;if(ecart>2)x.n+=4; // 3 pièces différentes, c'est mieux que 2
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(ecart>2)x.n+=4; // 3 pièces différentes, c'est mieux que 2
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
@@ -372,7 +373,7 @@ function suivant(){
 const noms=ps=>ps.map((v,i)=>v.nom+(ps.some((x,j)=>j!==i&&x.nom===v.nom)?` (${ps.slice(0,i+1).filter(x=>x.nom===v.nom).length})`:''));
 function poser(){
   const f=$('fend'),av=items.find(v=>v.id===st.avec);f.hidden=!!carte;$('avec').hidden=!av;if(av)$('avec').innerHTML=pic(av)+`<span>Looks avec <b>${esc(av.nom)}</b></span><button type="button">Tout voir</button>`;$('fp').hidden=!carte||dire;
-  if(!carte){$('deck').innerHTML='';f.textContent=av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Vous avez tout validé ou refusé pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
+  if(!carte){$('deck').innerHTML='';f.textContent=av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Pas d’autre look à valider pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
   if(!dire){$('fp').textContent='Glissez à droite si vous aimez, à gauche si vous n’aimez pas.';
     $('deck').innerHTML=`<article id="carte"><span class="tamp oui">J’aime</span><span class="tamp non">J’aime pas</span><div class="pieces">${board(carte.ps)}</div></article><div class="choix"><button type="button" class="b" data-a="non">J’aime pas</button><button type="button" class="b" data-a="modif">Modifier</button><button type="button" class="b go" data-a="oui">J’aime</button></div><p class="why"><b>Pourquoi cette tenue</b> ${esc(raison(carte))}</p>`;return}
   const ps=carte.ps,n=noms(ps),op2=(sel,sauf)=>'<option value="">Choisir l’article…</option>'+ps.map((v,i)=>v.id===sauf?'':`<option value="${esc(v.id)}" ${v.id===sel?'selected':''}>${esc(n[i])}</option>`).join(''),im=id=>{const v=ps.find(x=>x.id===id);return v?`<img src="${src(v)}" alt="">`:'<i></i>'};
@@ -501,7 +502,7 @@ function compter(){
 function accueil(){
   if(!ready)return;const pl=(n,m)=>n+' '+m+(n>1?'s':''),dit=(k,x)=>$('tu-'+k).lastElementChild.textContent=x,n=items.length,i=insp.length;
   dit('dressing',n?pl(n,'article'):'Ajoutez vos vêtements');dit('creations','Étape par étape');dit('color',pl(coul.length,'accord'));dit('aime',i?pl(i,'photo'):'Ajoutez des photos');dit('looks',looks.length?pl(looks.length,'look'):'Aucun look encore');
-  const montre=()=>{const b=$('tu-tenue');if(cptN)b.dataset.n=cptN>19?'20+':cptN;else delete b.dataset.n;dit('tenue',cptN?(cptN>19?'Plus de 20 looks':pl(cptN,'look')+' en attente'):can()?'Tout est validé':'Rien en attente')};montre();
+  const montre=()=>{const b=$('tu-tenue');if(cptN)b.dataset.n=cptN>19?'20+':cptN;else delete b.dataset.n;dit('tenue',cptN?(cptN>19?'Plus de 20 looks':pl(cptN,'look')+' en attente'):can()?'Rien à valider':'Rien en attente')};montre();
   const k=JSON.stringify([st.s,prof,refus,accords,coul,looks.map(l=>[l.id,l.pieces]),items.map(v=>[v.id,v.produit,v.couleur,v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.taille,v.ceinture])]);
   if(k!==cptK){clearTimeout(cptT);cptT=setTimeout(()=>{cptN=compter();cptK=k;if(st.view==='accueil')montre()},80)}
 }
