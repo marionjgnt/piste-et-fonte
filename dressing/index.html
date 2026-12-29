@@ -533,7 +533,7 @@ async function passer(){
   catch{say("L'enregistrement a échoué. Réessayez.");poser()}finally{busy=false}
 }
 $('ongl').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&!busy){st.tard=!!b.dataset.t;draw()}};
-$('deck').onclick=async e=>{const a=e.target.dataset.a;if(!a)return;
+$('deck').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;
   if(a==='oui'||a==='non')return trancher(a==='oui');
   if(a==='passer')return passer();
   if(a==='modif')return edit(carte.ps,carte.s);
