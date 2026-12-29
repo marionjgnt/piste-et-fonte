@@ -585,7 +585,7 @@ const carteLook=l=>`<article><div class="pieces">${board(find(l))}</div>${sw(l.c
 function article(){
   const v=items.find(x=>x.id===st.art);if(!v){st.view='dressing';return draw()}
   const ls=looks.filter(l=>arr(l.pieces).includes(v.id)).sort((a,b)=>(b.saison===now)-(a.saison===now)||b.id.localeCompare(a.id)),n=ls.length;
-  $('nomA').textContent=v.nom;$('ficA').innerHTML=pic(v)+`<p>${esc([v.produit,v.couleur,v.motif!=='Uni'&&v.motif,v.coupe].filter(Boolean).join(', '))}<br>${esc(arr(v.saisons).map(k=>S[k]).join(', '))}</p>`;
+  $('nomA').textContent=v.nom;$('ficA').innerHTML=pic(v)+`<p>${esc([v.produit,v.couleur,v.motif!=='Uni'&&v.motif,v.coupe].filter(Boolean).join(', '))}<br>${esc(nomS(arr(v.saisons)))}</p>`;
   $('creA').hidden=!role0(v);$('nbA').hidden=!n;$('nbA').textContent=n>1?`Ses ${n} looks validés`:'Son look validé';
   $('looksA').innerHTML=ls.map(l=>carteLook({...l,nom:l.nom+(S[l.saison]?' · '+S[l.saison]:'')})).join('');$('rienA').hidden=n>0;
 }
@@ -624,8 +624,9 @@ $('looks').onclick=$('looksA').onclick=$('looksC').onclick=async e=>{const mo=lo
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 $('form2').onsubmit=async e=>{e.preventDefault();if(!ed.ps.length)return $('lerr').textContent='Ajoutez au moins une pièce.';try{await keep(ed.ps,$('lookS').value,$('lookName').value.trim());learn(ed.ps,1);dernier=ed.ps;tour++;$('dl2').close();say('Look validé : il est dans Mes looks.');suivant()}catch{$('lerr').textContent="L'enregistrement a échoué. Réessayez."}};
 for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opts(k);
-$('fSaisons').innerHTML=Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
-const sum=()=>$('sSum').textContent=Object.keys(S).filter(k=>$('s-'+k).checked).map(k=>S[k]).join(', ')||'Choisir…';$('fSaisons').onchange=sum;
+$('fSaisons').innerHTML='<label style="flex-basis:100%"><input type="checkbox" id="sTout">Toutes les saisons</label>'+Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
+const nomS=l=>l.length===4?'Toutes les saisons':l.map(k=>S[k]).join(', '),sum=()=>{const l=Object.keys(S).filter(k=>$('s-'+k).checked);$('sTout').checked=l.length===4;$('sSum').textContent=nomS(l)||'Choisir…'};
+$('fSaisons').onchange=e=>{if(e.target.id==='sTout')for(const k in S)$('s-'+k).checked=e.target.checked;sum()};
 const setCut=x=>{const be=x==='Ceinture',ce=be||CEI.includes(x);$('lCei').hidden=!ce;$('fCei').required=ce;if(!ce)$('fCei').value='';$('ceiL').textContent=be?'Peut-elle marquer la taille sur une robe ou un blazer ?':'A déjà une ceinture ?';$('ceiT').textContent=be?'Oui pour une ceinture fine, large ou à nouer qui se voit. Non pour une ceinture qui sert juste à tenir un jean.':'Si oui, aucune autre ceinture ne sera ajoutée par-dessus.';const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
 const fond=c=>c==='Multicolore'?'conic-gradient(#d33,#ec3,#3a5,#38c,#a3b,#d33)':HEX[c]||'#fff';
 const teintes=()=>{const c=$('fCouleur').value;$('cSum').innerHTML=c?`<i style="background:${fond(c)}"></i>${esc(c)}`:'Choisir…';
