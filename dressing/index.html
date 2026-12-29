@@ -417,19 +417,20 @@ function geo(v){
   const u=src(v);if(!u)return null;if(u in geos)return geos[u];geos[u]=null;const im=new Image;
   im.onload=()=>{try{geos[u]=mesure(im)}catch{}if(geos[u]){clearTimeout(geoT);geoT=setTimeout(()=>{if(busy)return;if(st.view==='tenue')poser();else if(['looks','creations','article'].includes(st.view))draw()},60)}};im.src=u;return null;
 }
-// Deux hauts portés l'un sur l'autre : épaules et buste alignés, le haut du dessous derrière. Renvoie [gauche, haut, largeur, hauteur] en % pour chacun.
+// Deux hauts portés l'un sur l'autre. Pull sans manches ou gilet : épaules et buste alignés, les manches du dessous dépassent. Renvoie [gauche, haut, largeur, hauteur] en % pour chacun.
 function couches(ps,zone){
   const T=ps.filter(v=>role0(v)==='haut'),rg=v=>SM.includes(v.produit)?3:estPull(v)?2:v.superpose===true?1:0;if(T.length!==2||rg(T[0])===rg(T[1]))return null;
   const [o,u]=rg(T[0])>rg(T[1])?T:[T[1],T[0]],go=geo(o),gu=geo(u);if(!go||!gu)return null;
-  const wo=1/go.t,wu=.96/gu.t,O=[-go.c*wo,-go.e*wo,wo,go.h*wo],U=[-gu.c*wu,-gu.e*wu-.05,wu,gu.h*wu]; // le col du dessous dépasse un peu
+  const wo=1/go.t,wu=.96/gu.t,O=[-go.c*wo,-go.e*wo,wo,go.h*wo],U=[-gu.c*wu,-gu.e*wu-.05,wu,gu.h*wu];
+  if(!SM.includes(o.produit)){U[0]=O[0]-U[2]*.5;U[1]=-gu.e*wu} // pull à manches longues : le haut du dessous est derrière, décalé de moitié pour voir les deux
   const x0=Math.min(O[0],U[0]),y0=Math.min(O[1],U[1]),X=Math.max(O[0]+O[2],U[0]+U[2])-x0,Y=Math.max(O[1]+O[3],U[1]+U[3])-y0,f=Math.min(zone[2]/X,zone[3]*1.25/Y);
   const place=b=>[zone[0]+(zone[2]-X*f)/2+(b[0]-x0)*f,zone[1]+zone[3]-Y*f/1.25+(b[1]-y0)*f/1.25,b[2]*f,b[3]*f/1.25];
   return {[o.id]:[...place(O),2],[u.id]:[...place(U),0]};
 }
 function board(ps,edit){
   const cap=v=>v.produit==='Cape',hauts=ps.filter(v=>['haut','dessus'].includes(role0(v))||cap(v)),rb=ps.some(v=>role0(v)==='robe'),over=hauts.length>1||rb?hauts.find(v=>role0(v)==='dessus')||hauts.find(cap)||hauts.find(v=>v.superpose):null;let n=0;
-  const veste=over&&role0(over)!=='haut',pair=edit||rb?null:couches(ps,veste?[17,1,43,41]:[24,0,56,42]);
-  return ps.map(v=>{let k=cap(v)?'dessus':role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(['Botte haute','Santiag'].includes(v.coupe))b=[60,68,34,32];if(hauts.length>2&&!rb)b=v===over?[52,0,46,40]:k==='haut'?[[17,4,44,37],[34,2,44,38]][hauts.filter(x=>x!==over).indexOf(v)]||b:b;if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;else if(veste&&(pair||hauts.length===2))b=v===over?[60,0,40,42]:k==='haut'?[17,1,43,41]:k==='petit'?[b[0],b[1],17,15]:b; // la veste à côté
+  const veste=over&&role0(over)!=='haut',pair=edit||rb?null:couches(ps,veste?[SM.some(x=>ps.some(v=>v.produit===x))?17:12,1,SM.some(x=>ps.some(v=>v.produit===x))?43:51,41]:[20,0,64,42]);
+  return ps.map(v=>{let k=cap(v)?'dessus':role0(v)||'petit';if(k==='haut'||k==='dessus')k=v===over?'dessus':'haut';let b=k==='petit'?[...PET[n++%6],22,17]:B[k];if(k==='haut'&&over)b=[16,3,50,40];if(['Botte haute','Santiag'].includes(v.coupe))b=[60,68,34,32];if(hauts.length>2&&!rb)b=v===over?[52,0,46,40]:k==='haut'?[[17,4,44,37],[34,2,44,38]][hauts.filter(x=>x!==over).indexOf(v)]||b:b;if(rb&&over)b=k==='robe'?[17,4,50,90]:k==='dessus'?[50,0,50,41]:b;else if(veste&&(pair||hauts.length===2))b=v===over?[62,0,38,42]:k==='haut'?[17,1,43,41]:k==='petit'?[b[0],b[1],17,15]:b; // la veste à côté
     const q=pair?.[v.id];if(q)b=q;
     const css=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;z-index:${q?q[4]:Z.indexOf(k)}`,im=`object-position:50% ${k==='bas'?0:k==='haut'||k==='dessus'?100:50}%`;
     return edit?`<button type="button" data-id="${esc(v.id)}" aria-pressed="${v.id===edit.cur}" aria-label="Changer : ${esc(v.nom)}" style="${css}"><img src="${src(v)}" alt="" style="${im}"></button>`:`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy" style="${css};${im}">`}).join('');
