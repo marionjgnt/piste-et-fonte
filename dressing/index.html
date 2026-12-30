@@ -307,7 +307,7 @@ function note(ps,s,occ){
   const y=Object.entries(sty).sort((a,b)=>b[1]-a[1])[0];if(y&&y[1]>1)why.push(`votre style ${y[0].toLowerCase()}`);
   return {n:n+Math.random()*3,clash,suit,melange:kinds.length>1||ugg,why,occ:ok>1?occ:''};
 }
-// Un look n'est nouveau que si au moins 3 pièces changent VRAIMENT (demande du 29/12/2026) par rapport à chaque look déjà montré ou gardé.
+// Un look n'est nouveau que si au moins 4 pièces changent VRAIMENT (demande du 30/12/2026) par rapport à chaque look déjà montré ou gardé.
 // Deux pièces qui se ressemblent à l'œil (deux jeans bleus, deux pulls noirs) comptent comme la même pièce.
 const TEINTE=Object.fromEntries(Object.entries({'bleu clair':['Bleu clair','Bleu ciel','Bleu pastel'],'bleu foncé':['Bleu foncé','Bleu marine','Bleu brut'],blanc:['Blanc','Écru'],beige:['Beige','Camel'],rouge:['Rouge','Bordeaux'],kaki:['Kaki','Vert olive'],'vert clair':['Vert sauge','Vert pastel'],rose:['Rose','Rose pastel','Vieux rose'],lilas:['Lilas','Mauve','Violet','Violet pastel','Violet lavande'],fuchsia:['Fuchsia','Rose framboise'],'vert vif':['Vert pomme','Vert citron'],prune:['Prune','Aubergine'],gris:['Gris','Gris perle'],marron:['Marron','Marron moyen','Marron foncé']}).flatMap(([t,l])=>l.map(c=>[c,t])));
 // Deux jeans ou pantalons bleus se ressemblent, même l'un clair et l'autre brut ; pour les autres articles, clair et foncé sont distincts.
@@ -317,10 +317,11 @@ const memeAllure=(a,b)=>a.id===b.id||role0(a)===role0(b)&&(GENRE[a.produit]||a.p
 const grandes=ps=>ps.filter(v=>['haut','bas','robe','dessus','chaussures'].includes(role0(v)));
 // Pièces comptées pour comparer deux looks : les grandes, le sac et la cape. Bijoux, ceinture, bonnet… ne comptent pas.
 const comptees=ps=>ps.filter(v=>['haut','bas','robe','dessus','chaussures','sac'].includes(role0(v))||v.produit==='Cape'), poidsL=l=>l.reduce((t,v)=>t+(role0(v)==='robe'?2:1),0);
-// Il en faut 3 ; si un look n'a que 2 pièces, les 2 doivent changer. Autour d'un article imposé, toutes les autres pièces changent, jusqu'à 3.
-function exige(a,b,avec){
+// Il en faut 4 ; si un look a moins de 4 pièces, toutes doivent changer. Autour d'un article imposé, toutes les autres pièces changent, jusqu'à 4.
+const NEUF=4, NEUFPAL=3; // palette choisie dans Color : peu de pièces de ces couleurs, 3 suffisent
+function exige(a,b,avec,min=NEUF){
   const m=Math.min(poidsL(comptees(a)),poidsL(comptees(b))),w=avec&&b.some(v=>v.id===avec.id)?poidsL(comptees([avec])):0;
-  return w?Math.max(2,Math.min(3,m-w)):Math.min(3,m);
+  return w?Math.max(2,Math.min(min,m-w)):Math.min(min,m);
 }
 // Nombre de vraies pièces qui changent. Ajouter ou retirer une pièce ne compte pas ; une robe remplace un haut et un bas. Même haut + même bas, ou même robe : 0.
 function change(a,b,memeRobe){ // memeRobe : on cherche exprès des looks autour d'une même robe
@@ -413,7 +414,7 @@ function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
     if(interdit(ps))continue;
     {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'?sansMelange(v,ps):v===avec));if(l.length)ps.push(parmi(l))}
     if(pal&&!suitPal(ps,pal))continue;
-    let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec)}))continue;
+    let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec,pal?NEUFPAL:NEUF)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
     const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
@@ -421,7 +422,7 @@ function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
     if(avec&&!ps.includes(avec))continue;
     const nev=eviter.length?paires(comptees(ps)).filter(([a,b])=>evite(a,b)).length:0;if(nev>(t<400?0:t<800?1:t<1400?3:5))continue; // de moins en moins strict ; 5 paires au plus, donc jamais 4 grandes pièces d'un même look refusé
     const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette fois
-    if(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
+    if(ecart>NEUF)x.n+=4; // encore mieux si tout change
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
