@@ -341,8 +341,9 @@ function ceintures(ps,l,serre){ // serre : effet ceinturé voulu pour cette tenu
 // Accords décidés par la personne entre DEUX ARTICLES PRÉCIS (par identifiant, jamais par type) : 'oui' ou 'non'.
 const cle=(a,b)=>[a,b].sort().join('|'), accord=(a,b)=>accords[cle(a.id,b.id)], va=(v,ps)=>ps.every(x=>accord(v,x)!=='non');
 const paires=ps=>ps.flatMap((a,i)=>ps.slice(i+1).map(b=>[a,b]));
-// Looks refusés en entier : deux de leurs articles ne sont plus réunis tant qu'il existe une autre possibilité (sinon quelques refus bloqueraient tout).
-let evDe=null,evS=new Set;const evite=(a,b)=>{if(evDe!==eviter){evDe=eviter;evS=new Set(eviter.flatMap(l=>{const o=l.split(',');return o.flatMap((x,i)=>o.slice(i+1).map(y=>cle(x,y)))}))}return evS.has(cle(a.id,b.id))&&accord(a,b)!=='oui'};
+// Looks refusés en entier (« Tout le look ») : ni eux, ni un look similaire. Rien d'autre n'en est déduit : aucune paire évitée, aucun goût modifié (demande du 30/12/2026).
+// Similaire = moins de 3 pièces différentes. Un look dont un article a été supprimé est oublié.
+const NEUFNON=3, refusesL=()=>eviter.map(l=>l.split(',').map(i=>items.find(v=>v.id===i))).filter(l=>l.length&&l.every(Boolean));
 const estPull=v=>GENRE[v.produit]==='pull'; // pull, pull col roulé, sweat
 // Pas de foulard, ni de chemise, chemisier ou polo dessous, avec un pull col roulé ou à col montant (case de la fiche), sauf accord donné entre ces deux articles.
 const GENECOL=['Foulard','Chemise','Chemisier','Polo'], colHaut=v=>v.produit==='Pull col roulé'||v.col===true, colPris=ps=>paires(ps).some(([a,b])=>(GENECOL.includes(a.produit)&&colHaut(b)||GENECOL.includes(b.produit)&&colHaut(a))&&accord(a,b)!=='oui');
@@ -386,7 +387,7 @@ function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
   const dispoC=new Set(pool.filter(v=>okay(v,s)).flatMap(cl)),dedans=(v,a)=>cl(v).every(c=>a.includes(c)||NEU.includes(c)),permis=coul.filter(a=>!im||im==='petit'||dedans(avec,a)&&cl(avec).some(c=>a.includes(c)));
   const pleins={};for(const n of [2,3,4]){const l=permis.filter(a=>a.length===n&&a.every(c=>dispoC.has(c)));if(l.length)pleins[n]=l}
   const tailles=Object.keys(pleins).map(Number),autres=tailles.filter(n=>n!==tailleP),cible=pal?pal.length:one(autres.length&&Math.random()<.6?autres:tailles),visables=pleins[cible]||permis.filter(a=>a.filter(c=>dispoC.has(c)).length>1);
-  let vise=null,reste=[];
+  const nons=refusesL();let vise=null,reste=[];
   const parmi=l=>{if(!vise||!l.length)return one(l);const a=l.filter(v=>dedans(v,vise)&&cl(v).some(c=>reste.includes(c))),b=a.length?a:l.filter(v=>dedans(v,vise)),v=one(b.length?b:l);reste=reste.filter(c=>!cl(v).includes(c));return v};
   const pick=k=>{if(k===im){reste=reste.filter(c=>!cl(avec).includes(c));return avec}return vise&&g(k).length?parmi(g(k)):tire(k)};
   if(!(has('haut')&&has('bas'))&&!has('robe'))return null;
@@ -414,14 +415,14 @@ function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
     if(interdit(ps))continue;
     {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'?sansMelange(v,ps):v===avec));if(l.length)ps.push(parmi(l))}
     if(pal&&!suitPal(ps,pal))continue;
+    if(nons.some(x=>change(ps,x,!!avec)<exige(ps,x,avec,NEUFNON)))continue;
     let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec,pal?NEUFPAL:NEUF)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
     const kinds=Object.keys(choix).map(k=>[k,Math.random()]).sort((a,b)=>rang(b[0])-rang(a[0])||a[1]-b[1]).map(x=>x[0]),max=prof.bijoux==='Peu de bijoux'?2:4;
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if(teteCou([...ps,{produit:k}]))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec)&&!colPris([...ps,v]));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
-    const nev=eviter.length?paires(comptees(ps)).filter(([a,b])=>evite(a,b)).length:0;if(nev>(t<400?0:t<800?1:t<1400?3:5))continue; // de moins en moins strict ; 5 paires au plus, donc jamais 4 grandes pièces d'un même look refusé
-    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette fois
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5; // la taille de palette visée cette fois
     if(ecart>NEUF)x.n+=4; // encore mieux si tout change
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
@@ -508,7 +509,7 @@ function poser(){
   if(!carte){$('deck').innerHTML='';f.textContent=st.pal?finPal():av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Pas d’autre look à valider pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
   if(!dire){$('fp').textContent=carte.corrige?'Le même look, corrigé. C’est mieux ?':'À droite : j’aime. À gauche : j’aime pas.';
     $('deck').innerHTML=`<article id="carte"><span class="tamp oui">J’aime</span><span class="tamp non">J’aime pas</span><div class="sais s-${carte.s}"><svg class="i" viewBox="0 0 24 24">${ICS[carte.s]}</svg>${S[carte.s]}</div><div class="pieces">${board(carte.ps)}</div>${notePal(carte.ps,st.pal)}</article><div class="choix"><button type="button" class="b" data-a="non">J’aime pas</button><button type="button" class="b" data-a="passer">Passer</button><button type="button" class="b go" data-a="oui">J’aime</button></div><button type="button" class="mod" data-a="modif">Modifier ce look</button><p class="why"><b>Pourquoi cette tenue</b> ${esc(texte(carte))}</p>`;return}
-  if(!detail){$('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(carte.ps)}</div></article><h2>Qu’est-ce qui ne va pas ?</h2><button type="button" class="cas" data-a="tout"><b>Tout le look</b>Rien ne va ensemble</button><button type="button" class="cas" data-a="detail"><b>Juste un détail</b>Je dis lequel, et je revois le look corrigé</button><p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="retour">Annuler</button></div>`;return}
+  if(!detail){$('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(carte.ps)}</div></article><h2>Qu’est-ce qui ne va pas ?</h2><button type="button" class="cas" data-a="tout"><b>Tout le look</b>Ne plus me proposer ce look, ni un look similaire</button><button type="button" class="cas" data-a="detail"><b>Juste un détail</b>Je dis lequel, et je revois le look corrigé</button><p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="retour">Annuler</button></div>`;return}
   const ps=carte.ps,n=noms(ps),op2=(sel,sauf)=>'<option value="">Choisir l’article…</option>'+ps.map((v,i)=>v.id===sauf?'':`<option value="${esc(v.id)}" ${v.id===sel?'selected':''}>${esc(n[i])}</option>`).join(''),im=id=>{const v=ps.find(x=>x.id===id);return v?`<img src="${src(v)}" alt="">`:'<i></i>'};
   $('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(ps)}</div></article><h2>Quel détail ?</h2><p>Vos réponses concernent seulement ces articles précis.</p>${regles.map((x,i)=>`<div class="regle" data-i="${i}" role="group" aria-label="Règle ${i+1}"><div>${im(x.a)}<select data-f="a" aria-label="Premier article">${op2(x.a,x.b)}</select></div><div><i></i><select class="m" data-f="m" aria-label="Accord"><option value="non">ne matche pas avec</option><option value="oui" ${x.m==='oui'?'selected':''}>matche avec</option></select></div><div>${im(x.b)}<select data-f="b" aria-label="Deuxième article">${op2(x.b,x.a)}</select></div>${regles.length>1?'<button type="button" class="x" data-a="moins">Retirer cette règle</button>':''}</div>`).join('')}<p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="plus">Ajouter une règle</button><button type="button" class="b go" data-a="refuser">Valider</button><button type="button" class="b" data-a="retour">Annuler</button></div>`;
 }
@@ -540,13 +541,13 @@ function corriger(o){
   if(paires(ps).some(([a,b])=>accord(a,b)==='non')||interdit(ps))return null;
   const n=note(ps,o.s,'');return {ps,s:o.s,why:n.why,occ:'',suit:n.suit,corrige:true};
 }
-async function refuser(l){
+async function refuser(l,tout){
   const o=carte;
   if(l.length){const p={...accords};for(const x of l)p[cle(x.a,x.b)]=x.m;await db.doc('reglages/accords').set({paires:p});accords=p}
-  if(!l.some(x=>x.m==='non')){const f=[...refus,grandes(o.ps).map(v=>v.id).join(',')];await db.doc('reglages/refus').set({liste:f});refus=f;if(!l.length)learn(o.ps,-1)}
+  if(!tout&&!l.some(x=>x.m==='non')){const f=[...refus,grandes(o.ps).map(v=>v.id).join(',')];await db.doc('reglages/refus').set({liste:f});refus=f;if(!l.length)learn(o.ps,-1)}
   await sortir(o);dernier=o.ps;tour++;
   const c=l.some(x=>x.m==='non')?corriger(o):null;if(c){carte=c;souvenir(c);dire=false;say('C’est noté. Voici le même look, corrigé.');$('vTenue').scrollTop=0;return poser()}
-  say(l.length?'C’est noté, je m’en souviendrai.':'Look refusé.');suivant();
+  say(l.length?'C’est noté, je m’en souviendrai.':tout?'Noté : plus ce look, ni un look similaire.':'Look refusé.');suivant();
 }
 async function passer(){
   if(busy||!carte||dire)return;const o=carte,n=tards().length;if(o.tard&&n<2)return say('C’est le seul look à traiter plus tard.');
@@ -560,7 +561,7 @@ $('deck').onclick=async e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!
   if(a==='passer')return passer();
   if(a==='modif')return edit(carte.ps,carte.s);
   if(a==='detail'){detail=true;poser();$('vTenue').scrollTop=0;return}
-  if(a==='tout'){if(busy)return;busy=true;try{const f=[...eviter,carte.ps.map(v=>v.id).join(',')];await db.doc('reglages/eviter').set({liste:f});eviter=f;await refuser([])}catch{$('rerr').textContent="L'enregistrement a échoué. Réessayez."}finally{busy=false}return}
+  if(a==='tout'){if(busy)return;busy=true;try{const f=[...eviter,carte.ps.map(v=>v.id).join(',')];await db.doc('reglages/eviter').set({liste:f});eviter=f;await refuser([],true)}catch{$('rerr').textContent="L'enregistrement a échoué. Réessayez."}finally{busy=false}return}
   if(a==='retour'){if(detail){detail=false;return poser()}dire=false;return poser()}
   if(a==='plus'){regles.push({a:'',m:'non',b:''});return poser()}
   if(a==='moins'){regles.splice(e.target.closest('.regle').dataset.i,1);return poser()}
