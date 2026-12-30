@@ -353,7 +353,11 @@ const serreDessus=ps=>{const T=ps.filter(v=>role0(v)==='haut');if(T.length<2)ret
 // Une seule chose sur la tête, une seule autour du cou ; la cagoule couvre les deux : jamais avec bonnet, chapeau, foulard ou écharpe.
 const TETE=['Chapeau','Bonnet','Cagoule'],COU=['Écharpe','Foulard','Cagoule'];
 const teteCou=ps=>[TETE,COU].some(l=>ps.filter(v=>l.includes(v.produit)).length>1);
+// Rien de la famille t-shirt sous un pull, quel qu'il soit (demande du 30/12/2026) ; seule une chemise peut aller sous un pull sans col.
+const PASSOUS=['T-shirt','T-shirt manches longues','Débardeur','Top','Body'];
+const teeSous=ps=>paires(ps).some(([a,b])=>(PASSOUS.includes(a.produit)&&enPull(b)||PASSOUS.includes(b.produit)&&enPull(a))&&accord(a,b)!=='oui');
 function interdit(ps){
+  if(teeSous(ps))return true;
   if(teteCou(ps))return true;
   if(serreDessus(ps))return true;
   if(colPris(ps))return true;
@@ -395,10 +399,10 @@ function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
     vise=pal||(t%3&&visables.length?one(visables):null);reste=vise?[...vise]:[];
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<(s==='ete'?.4:.22)),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&!(s==='hiver'&&g('dessus').some(v=>LOURD.includes(v.produit)))&&Math.random()<.25?one(capes):null; // la cape remplace une veste ; en hiver, seulement s'il n'y a aucun manteau
     if(r)ps.push(pick('robe'));else{
-      const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true);let a,sous=null;
+      const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true&&!PASSOUS.includes(v.produit)),tees=g('haut').filter(v=>PASSOUS.includes(v.produit)&&v.superpose!==true);let a,sous=null;
       if(froid&&pulls.length&&(im!=='haut'||bases.includes(avec)&&pulls.some(v=>!colPris([avec,v])&&!SERRE.includes(v.coupe)))&&(s==='hiver'||im==='haut'||Math.random()<.85)){a=parmi(im==='haut'?pulls.filter(v=>!colPris([avec,v])&&!SERRE.includes(v.coupe)):pulls);if(im==='haut')sous=avec}else a=leger('haut');
       if(!sous&&s!=='ete'&&(enPull(a)||a.superpose)&&!SERRE.includes(a.coupe)){ // sous un pull sans manches : un haut à manches longues de préférence
-        const nu=a.produit==='Pull sans manches',l=bases.filter(v=>v.id!==a.id&&!colPris([v,a])),ml=nu?l.filter(v=>ML.includes(v.produit)):l,c=ml.length?ml:l;
+        const nu=a.produit==='Pull sans manches',l=(enPull(a)?bases:[...bases,...tees]).filter(v=>v.id!==a.id&&!colPris([v,a])),ml=nu?l.filter(v=>ML.includes(v.produit)):l,c=ml.length?ml:l;
         if(c.length&&(nu||couche||t>=400))sous=parmi(c)}
       if(sous)ps.push(sous);ps.push(a,leger('bas'))}
     // la veste ou le manteau, à côté : toujours en hiver, presque toujours en automne
@@ -481,7 +485,7 @@ const todo=ps=>{const l=ps.filter(v=>v.d);return st.view!=='aime'&&l.length?`<p 
 // ---- Pile à valider : un look à la fois. À droite il entre dans Looks, à gauche on dit quels articles ne vont pas ensemble.
 let carte=null,dire=false,detail=false,regles=[],tour=0,busy=false,dernier=[],vu='';
 // À traiter plus tard : looks passés, gardés avec leur saison ; un look dont un article a été supprimé, ou qui réunit deux articles notés « ne matche pas », n'est plus montré.
-const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))&&!deuxPulls(x.p.map(piece))&&!serreDessus(x.p.map(piece))&&!teteCou(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
+const tards=()=>plus.filter(x=>x.p.every(i=>items.some(v=>v.id===i))&&!x.p.some((a,i)=>x.p.slice(i+1).some(b=>accords[cle(a,b)]==='non'))&&motifs(x.p.map(piece)).length<2&&!colPris(x.p.map(piece))&&!deuxPulls(x.p.map(piece))&&!serreDessus(x.p.map(piece))&&!teteCou(x.p.map(piece))&&!teeSous(x.p.map(piece))),memeT=(x,o)=>x.s===o.s&&x.p.join()===o.ps.map(v=>v.id).join();
 const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l};
 const sortir=o=>o?.tard?garderT(plus.filter(x=>!memeT(x,o.tard))):null;
 const vusLooks=()=>[...looks.map(find),...tards().map(x=>x.p.map(piece))].filter(l=>l.length);
@@ -617,7 +621,7 @@ $('lcol').onclick=async e=>{const {m,x,g}=e.target.dataset;if(g){e.target.textCo
   if(m){const a=perso[m];ac={n:a.length,v:[...a,'','',''].slice(0,4),e:+m};$('errC').textContent='';$('ajC').open=true;color();$('vColor').scrollTop=0}
   if(x)try{await garderCoul(perso.filter((_,i)=>i!==+x));ac={n:ac.n,v:['','','',''],e:-1};say('Accord supprimé.');color()}catch{say('La suppression a échoué. Réessayez.')}};
 // ---- Mes créations : la personne compose elle-même, étape par étape. Aucune règle automatique ne bloque ses choix.
-const PAS=[['Un haut ou une robe',['haut','robe'],'Vous pouvez en prendre deux pour superposer, par exemple un t-shirt et un pull.'],['Un bas',['bas']],['Une veste ou un manteau',['dessus']],['Des chaussures',['chaussures']],['Un sac',['sac']],['Des accessoires',['petit',''],'Vous pouvez en choisir plusieurs.']];
+const PAS=[['Un haut ou une robe',['haut','robe'],'Vous pouvez en prendre deux pour superposer, par exemple une chemise et un pull.'],['Un bas',['bas']],['Une veste ou un manteau',['dessus']],['Des chaussures',['chaussures']],['Un sac',['sac']],['Des accessoires',['petit',''],'Vous pouvez en choisir plusieurs.']];
 let cr=null; // brouillon : gardé si l'on change d'onglet
 const debuter=l=>{cr={pas:0,ps:l?find(l):[],id:l?.id||'',nom:l?.nom||'',s:l?.saison||'',type:''};$('vCrea').scrollTop=0;draw()};
 function creations(){
@@ -809,7 +813,7 @@ for(const k in D)$(D[k][0]).innerHTML='<option value="">Choisir…</option>'+opt
 $('fSaisons').innerHTML='<label style="flex-basis:100%"><input type="checkbox" id="sTout">Toutes les saisons</label>'+Object.entries(S).map(([k,l])=>`<label><input type="checkbox" id="s-${k}">${l}</label>`).join('');
 const nomS=l=>l.length===4?'Toutes les saisons':l.map(k=>S[k]).join(', '),sum=()=>{const l=Object.keys(S).filter(k=>$('s-'+k).checked);$('sTout').checked=l.length===4;$('sSum').textContent=nomS(l)||'Choisir…'};
 $('fSaisons').onchange=e=>{if(e.target.id==='sTout')for(const k in S)$('s-'+k).checked=e.target.checked;sum()};
-const setCut=x=>{const be=x==='Ceinture',ce=be||CEI.includes(x);$('lCei').hidden=!ce;$('fCei').required=ce;if(!ce)$('fCei').value='';$('ceiL').textContent=be?'Peut-elle marquer la taille sur une robe ou un blazer ?':'A déjà une ceinture ?';$('ceiT').textContent=be?'Oui pour une ceinture fine, large ou à nouer qui se voit. Non pour une ceinture qui sert juste à tenir un jean.':'Si oui, aucune autre ceinture ne sera ajoutée par-dessus.';const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;{const fl=['Hauts','Bas','Pièces entières'].includes(fam(x));$('lFlu').hidden=!fl;if(!fl)$('fFlu').checked=false;const cm=['Pull','Pull sans manches','Sweat','T-shirt manches longues'].includes(x);$('lCol').hidden=!cm;if(!cm)$('fCol').checked=false}$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur un t-shirt ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
+const setCut=x=>{const be=x==='Ceinture',ce=be||CEI.includes(x);$('lCei').hidden=!ce;$('fCei').required=ce;if(!ce)$('fCei').value='';$('ceiL').textContent=be?'Peut-elle marquer la taille sur une robe ou un blazer ?':'A déjà une ceinture ?';$('ceiT').textContent=be?'Oui pour une ceinture fine, large ou à nouer qui se voit. Non pour une ceinture qui sert juste à tenir un jean.':'Si oui, aucune autre ceinture ne sera ajoutée par-dessus.';const mm=tissu(x);$('lMM').hidden=$('lMot').hidden=!mm;{const fl=['Hauts','Bas','Pièces entières'].includes(fam(x));$('lFlu').hidden=!fl;if(!fl)$('fFlu').checked=false;const cm=['Pull','Pull sans manches','Sweat','T-shirt manches longues'].includes(x);$('lCol').hidden=!cm;if(!cm)$('fCol').checked=false}$('fMatiere').required=mm;if(!mm)$('fMotif').value=$('fMatiere').value='';const a=asks(x);$('lSup').hidden=!a;$('fSup').required=a;if(!a)$('fSup').value=x?'non':'';$('supT').textContent=LAY.includes(x)?'En général oui : par exemple sur une chemise ou un chemisier.':'En général non : cet article se porte plutôt en dessous.';const o=$('fCoupe').value,l=cuts(x);$('cl').textContent=x==='Chaussures'?'Type de chaussures':fam(x)==='Accessoires'?'Forme':'Coupe';$('fCoupe').disabled=!x;$('fCoupe').innerHTML=`<option value="">${x?'Choisir…':'Choisissez d’abord l’article'}</option>`+op(l);$('fCoupe').value=l.includes(o)?o:''};
 const fond=c=>c==='Multicolore'?'conic-gradient(#d33,#ec3,#3a5,#38c,#a3b,#d33)':HEX[c]||'#fff';
 let cx=[];
 const teintes=m=>{$('fCouleur').value=cx[0]||'';$('cSum').innerHTML=cx.length?`<span class="pts">${cx.map(c=>`<i style="background:${fond(c)}"></i>`).join('')}</span>${esc(cx.join(' + '))}`:'Choisir…';
