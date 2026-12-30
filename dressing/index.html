@@ -84,6 +84,7 @@ input:not([type=checkbox]),dialog select,#cats select{width:100%;min-height:44px
 label.flu{display:flex;align-items:center;gap:12px;min-height:48px;margin-top:8px;font-weight:400;line-height:1.3}label.flu input{flex:none;width:22px;height:22px;margin:0;min-height:0}label.flu b{display:block}label.flu span{font-size:15px}
 .ios main{padding-top:26px!important}.ios .solo main{padding-top:0!important}.ios .solo .scr{padding-top:48px}
 .coche{display:flex;align-items:center;gap:12px;width:100%;border:1.5px solid #bbb;border-radius:14px;background:#fff;font-weight:700;text-align:left;padding:10px 14px;margin:10px 0}.coche i{flex:none;width:24px;height:24px;border:2px solid var(--k);border-radius:7px}.porte{background:#f1f5e6;border-radius:12px;padding:10px 14px;margin:10px 0}.tuile.large{grid-column:1/-1;aspect-ratio:auto;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:16px}.tuile.large svg.i{grid-row:1/3;margin:0}
+.lis .acc{display:flex;flex-direction:column}.acc .faire{margin:auto 10px 10px;border:1.5px solid var(--k);border-radius:99px;text-decoration:none;font-weight:700;min-height:44px}.acc .avis{margin:0 10px 12px;padding:8px 10px;border-radius:10px;background:#fbe9e4;font-size:14px}#avec .pts{display:flex}#avec .pts i{width:26px;height:26px;border-radius:50%;border:1px solid #0003}
 #rLab{margin:0 0 6px;font-weight:700}#rList{margin:0 0 14px}#rSum i.tt{background:conic-gradient(#d3302b,#e8b72c,#5d8a3c,#2f6fa8,#7a4a8f,#d3302b)}#rOpts i.tt{background:conic-gradient(#d3302b,#e8b72c,#5d8a3c,#2f6fa8,#7a4a8f,#d3302b)}#nbC small{display:block;font-size:13px;font-weight:500;opacity:.8}#ajC{margin:14px 0}
 details{border:1.5px solid #bbb;border-radius:8px;padding:0 12px}summary{line-height:44px;cursor:pointer}
 .r{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;align-items:center}details .r{margin:0 0 8px}.r label{margin:0;display:flex;gap:8px;align-items:center;min-height:44px}
@@ -152,7 +153,7 @@ const COMMUNS=['Vert bouteille|Bleu pétrole', 'Bleu marine|Corail', 'Vert sauge
 const NUMC=['005', '006', '007', '008', '009', '010', '011', '013', '014', '015', '016', '017', '018', '019', '020', '021', '022', '023', '024', '025', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039', '040', '041', '042', '043', '044', '045', '046', '047', '048', '049', '050', '051', '052', '053', '054', '055', '056', '057', '058', '059', '060', '061', '062', '063', '064', '065', '066', '067', '068', '069', '070', '071', '072', '073', '074', '075', '076', '077', '078', '079', '080', '081', '082', '083', '084', '085', '086', '087', '088', '089', '090', '091', '094', '097', '098', '099', '100', '101', '102', '103', '104', '105', '106', '107', '108', '109', '110', '111', '112', '113', '114', '115', '116', '117', '118', '119', '120', '121', '122', '123', '124', '125', '126', '127', '128', '129', '130', '131', '132', '133', '134', '135', '136', '137', '138', '139', '140', '141', '142', '143', '144', '145', '146', '147', '148', '149', '150', '151', '152', '153', '154', '155', '156', '157', '158', '159', '160', '161', '162', '163', '164', '165', '166', '167', '168', '169', '170', '171', '172', '173', '174', '175', '176', '177', '178', '179', '180', '181', '182', '183', '184', '185', '186', '187', '188', '189', '190', '191', '192', '194', '195', '196', '197', '198', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '209', '210', '211', '212', '213', '214', '215', '216', '217', '218', '219', '220', '221', '222', '223', '224', '225', '226', '227', '228', '229', '230', '231', '232', '233', '234', '235', '236', '238', '239', '240', '241', '242', '243', '244', '245', '246', '247', '248', '249', '250', '251', '252', '253', '254', '255', '256', '257', '258', '259', '260', '261', '262', '263', '264', '265', '266', '267', '268', '269', '270', '271', '272', '273', '274', '275', '276', '277', '278', '279', '280', '289', '290', '291', '292', '293', '294', '295', '296', '297', '298', '299', '300', '301', '302', '303', '304', '305', '306', '307', '308', '309', '310', '311', '312', '313', '314', '315', '316', '317', '318', '319', '320', '321', '322', '323', '324', '325', '326', '327', '328']; // numéros des accords communs dans le livre, dans le même ordre
 let perso=[], auteur=false; // perso : accords saisis sur ce téléphone ; auteur : affiche le bouton « Copier mes accords »
 const memeC=a=>[...a].sort().join('|'), fusion=()=>{const c=COMMUNS.map(x=>x.split('|')),k=new Set(c.map(memeC));return [...c,...perso.filter(a=>!k.has(memeC(a)))]};
-let st={view:'accueil',tard:false,cat:'',sl:'',art:'',avec:'',s:now,mode:'',qi:0,f:{produit:'',couleur:'',coupe:'',motif:'',saison:''},pg:0,edit:null,form:null}, items=[], looks=[], insp=[], pals=[], step=null, later=false, prof={}, gouts={}, accords={}, refus=[], eviter=[], plus=[], coul=[], db=null, assets=null, ready=false, kill='', tm=0;
+let st={view:'accueil',tard:false,pal:null,cat:'',sl:'',art:'',avec:'',s:now,mode:'',qi:0,f:{produit:'',couleur:'',coupe:'',motif:'',saison:''},pg:0,edit:null,form:null}, items=[], looks=[], insp=[], pals=[], step=null, later=false, prof={}, gouts={}, accords={}, refus=[], eviter=[], plus=[], coul=[], db=null, assets=null, ready=false, kill='', tm=0;
 const say=(t,keep)=>{$('msg').textContent=t;clearTimeout(tm);if(t&&ready&&!keep)tm=setTimeout(()=>$('msg').textContent='',5000)};
 const src=v=>v.d?art(v):/^img\/[\w.-]+$/.test(v.img)?v.img:/^\w{32}$/.test(v.img||v.photo)?blobUrl(v.img||v.photo):'';
 const pic=v=>`<img src="${src(v)}" alt="${esc(v.nom)}" loading="lazy">`;
@@ -253,8 +254,8 @@ function suitAccord(cols){
 const aMotif=v=>!!v.motif&&v.motif!=='Uni'&&v.motif!=='Paillettes', motifs=ps=>[...new Set(ps.filter(aMotif).map(v=>v.motif))], sansMelange=(v,ps)=>!aMotif(v)||!ps.some(aMotif);
 const pieces0=ps=>ps.filter(v=>role0(v)!=='petit'||v.produit==='Cape'), numC=a=>{const i=COMMUNS.findIndex(x=>memeC(x.split('|'))===memeC(a));return i<0?'':NUMC[i]||''};
 // Note de palette : affichée quand les couleurs du look suivent un accord de Color.
-function notePal(ps){
-  const cols=[...new Set(pieces0(ps).flatMap(cl))],x=suitAccord(cols);if(!x)return '';const n=numC(x.a),u=x.a.filter(c=>cols.includes(c)).length;
+function notePal(ps,pal){
+  const cols=[...new Set(pieces0(ps).flatMap(cl))],x=pal&&suitPal(ps,pal)?{a:pal,plein:true}:suitAccord(cols);if(!x)return '';const n=numC(x.a),u=x.a.filter(c=>cols.includes(c)).length;
   return `<div class="pal"><span class="pts">${x.a.map(c=>`<i class="${cols.includes(c)?'':'abs'}" style="background:${fond(c)}"></i>`).join('')}</span><span><b>Palette de ${x.a.length} couleurs${n?' n° '+n:''}</b>${x.plein?'':`, dont ${u} dans ce look`}<br>${esc(x.a.join(' + '))}</span></div>`;
 }
 function note(ps,s,occ){
@@ -369,7 +370,9 @@ const fluide=v=>v.fluide===true||['Lin','Mousseline'].includes(v.matiere);
 const ete=v=>{const k=role0(v);return k==='bas'?['Short','Bermuda','Jupe'].includes(v.produit)||fluide(v):k==='haut'?['T-shirt','Débardeur','Top','Body','Polo'].includes(v.produit)||fluide(v):true};
 let recent=[];
 // mix : complète les vêtements de la personne avec des pièces du catalogue dessiné (1 ou 2 pièces à trouver par tenue).
-function compose(pool,s,vus,{loose,mix,avec}={}){
+// pal : palette choisie dans Color ; toutes ses couleurs doivent être dans le look, avec au besoin des neutres.
+const suitPal=(ps,pal)=>{const c=new Set(pieces0(ps).flatMap(cl));return pal.every(x=>c.has(x))&&[...c].every(x=>pal.includes(x)||NEU.includes(x))};
+function compose(pool,s,vus,{loose,mix,avec,pal,max=3000}={}){
   const im=avec?role0(avec):''; // article imposé : il est dans chaque tenue
   const occ=arr(prof.occasions).length?one(prof.occasions.filter(x=>OCC[x])):'';
   const by={},ide={};for(const v of pool)if(okay(v,s))(by[role0(v)]||=[]).push(v);for(const v of mix||[])if(okay(v,s))(ide[role0(v)]||=[]).push(v);
@@ -377,7 +380,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   // Palettes visées : la taille change d'un look à l'autre (2, 3 ou 4 couleurs) et chaque pièce tirée apporte de préférence une couleur qui manque encore.
   const dispoC=new Set(pool.filter(v=>okay(v,s)).flatMap(cl)),dedans=(v,a)=>cl(v).every(c=>a.includes(c)||NEU.includes(c)),permis=coul.filter(a=>!im||im==='petit'||dedans(avec,a)&&cl(avec).some(c=>a.includes(c)));
   const pleins={};for(const n of [2,3,4]){const l=permis.filter(a=>a.length===n&&a.every(c=>dispoC.has(c)));if(l.length)pleins[n]=l}
-  const tailles=Object.keys(pleins).map(Number),autres=tailles.filter(n=>n!==tailleP),cible=one(autres.length&&Math.random()<.6?autres:tailles),visables=pleins[cible]||permis.filter(a=>a.filter(c=>dispoC.has(c)).length>1);
+  const tailles=Object.keys(pleins).map(Number),autres=tailles.filter(n=>n!==tailleP),cible=pal?pal.length:one(autres.length&&Math.random()<.6?autres:tailles),visables=pleins[cible]||permis.filter(a=>a.filter(c=>dispoC.has(c)).length>1);
   let vise=null,reste=[];
   const parmi=l=>{if(!vise||!l.length)return one(l);const a=l.filter(v=>dedans(v,vise)&&cl(v).some(c=>reste.includes(c))),b=a.length?a:l.filter(v=>dedans(v,vise)),v=one(b.length?b:l);reste=reste.filter(c=>!cl(v).includes(c));return v};
   const pick=k=>{if(k===im){reste=reste.filter(c=>!cl(avec).includes(c));return avec}return vise&&g(k).length?parmi(g(k)):tire(k)};
@@ -388,8 +391,8 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
   const couche=Math.random()<.5; // un look sur deux environ a un haut sous le pull (toujours sous un pull sans manches)
   const froid=s==='hiver'||s==='automne';
   const leger=k=>{const l=k===im?[]:g(k).filter(s==='ete'?ete:s==='printemps'?fluide:()=>false);return l.length&&Math.random()<(s==='ete'?.9:.35)?parmi(l):pick(k)};
-  for(let t=0;t<400||!best&&t<3000;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
-    vise=t%3&&visables.length?one(visables):null;reste=vise?[...vise]:[];
+  for(let t=0;t<400||!best&&t<max;t++){ // on cherche plus longtemps avant de dire qu'il n'y a plus rien
+    vise=pal||(t%3&&visables.length?one(visables):null);reste=vise?[...vise]:[];
     const r=im==='robe'||im!=='haut'&&im!=='bas'&&has('robe')&&(!has('haut')||!has('bas')||Math.random()<(s==='ete'?.4:.22)),ps=[],cape=avec?.produit==='Cape'?avec:im!=='dessus'&&capes.length&&!(s==='hiver'&&g('dessus').some(v=>LOURD.includes(v.produit)))&&Math.random()<.25?one(capes):null; // la cape remplace une veste ; en hiver, seulement s'il n'y a aucun manteau
     if(r)ps.push(pick('robe'));else{
       const pulls=g('haut').filter(enPull),bases=g('haut').filter(v=>!enPull(v)&&v.superpose!==true);let a,sous=null;
@@ -405,6 +408,7 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     if(mix){const n=ps.filter(v=>v.d).length;if(!n||n>2||ps.length-n<need)continue}
     if(interdit(ps))continue;
     {const l=g('sac').filter(v=>va(v,ps)&&(im!=='sac'?sansMelange(v,ps):v===avec));if(l.length)ps.push(parmi(l))}
+    if(pal&&!suitPal(ps,pal))continue;
     let ecart=9;if(vus.some(x=>{const c=change(ps,x,!!avec);ecart=Math.min(ecart,c);return c<exige(ps,x,avec)}))continue;
     const dispo=k=>{const l=g('petit').filter(v=>v.produit===k);return k==='Ceinture'?ceintures(ps,l,serre):l},choix={};for(const k of new Set(g('petit').map(v=>v.produit).filter(k=>k!=='Cape'))){const l=dispo(k);if(l.length)choix[k]=l}
     const chaud=s==='hiver'&&Math.random()<.8,rang=k=>im==='petit'&&k===avec.produit?3:chaud&&CHAUD.includes(k)?2:k==='Bijou'?1:0; // l'hiver, écharpe, bonnet ou cagoule d'abord
@@ -412,7 +416,8 @@ function compose(pool,s,vus,{loose,mix,avec}={}){
     for(const k of kinds.filter(k=>k===avec?.produit||!(prof.bijoux==='Peu de bijoux'&&k==='Bijou')).slice(0,max)){if(teteCou([...ps,{produit:k}]))continue;const l=choix[k].filter(v=>va(v,ps)&&(im!=='petit'||k!==avec.produit?sansMelange(v,ps):v===avec)&&!colPris([...ps,v]));if(l.length)ps.push(one(l))}
     if(avec&&!ps.includes(avec))continue;
     const nev=eviter.length?paires(comptees(ps)).filter(([a,b])=>evite(a,b)).length:0;if(nev>(t<400?0:t<800?1:t<1400?3:5))continue; // de moins en moins strict ; 5 paires au plus, donc jamais 4 grandes pièces d'un même look refusé
-    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette foisif(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
+    const x=note(ps,s,occ);if(x.melange||x.clash&&!loose)continue;if(x.suit?.plein&&x.suit.a.length===cible)x.n+=5;x.n-=5*nev; // la taille de palette visée cette fois
+    if(ecart>3)x.n+=4; // encore mieux si 4 pièces changent
     const ok=paires(ps).filter(([a,b])=>accord(a,b)==='oui');if(ok.length){x.n+=2.5*ok.length;x.why.unshift(`vous avez dit que ces articles vont ensemble : ${ok[0].map(v=>v.nom.toLowerCase()).join(' et ')}`)}
     x.n+=2*grandes(ps).filter(v=>!portes.has(v.id)).length; // d'abord les articles qui n'ont encore aucun look validé
     // varie d'une tenue à l'autre : une pièce ou un type d'article vu récemment compte moins
@@ -481,22 +486,23 @@ const garderT=async l=>{await db.doc('reglages/plustard').set({liste:l});plus=l}
 const sortir=o=>o?.tard?garderT(plus.filter(x=>!memeT(x,o.tard))):null;
 const vusLooks=()=>[...looks.map(find),...tards().map(x=>x.p.map(piece))].filter(l=>l.length);
 function suivant(){
+  if(prete){carte=prete;prete=null;souvenir(carte);dire=false;return poser()}
   if(st.tard){const x=tards()[0];if(x){carte={ps:x.p.map(piece),s:x.s,txt:x.n};carte.tard={s:x.s,ps:carte.ps};dire=false;return poser()}st.tard=false}
   const p=pool(),av=p.find(v=>v.id===st.avec);if(!av)st.avec='';
   let t=st.s?[st.s]:Object.keys(S);if(av){const ok=Object.keys(S).filter(x=>okay(av,x)),ici=t.filter(x=>ok.includes(x));t=ici.length?ici:ok}
-  const s=t[tour%t.length],go=x=>x&&compose(p,x,[...vusLooks(),dernier].filter(l=>l.length),{avec:av});
+  const s=t[tour%t.length],go=x=>x&&compose(p,x,[...vusLooks(),dernier].filter(l=>l.length),{avec:av,pal:st.pal,max:st.pal?5000:3000});
   carte=go(s)||t.filter(x=>x!==s).map(go).find(Boolean)||null;
   if(!carte&&dernier.length){dernier=[];carte=t.map(go).find(Boolean)||null} // le look tout juste refusé ne bloque pas s'il ne reste que ça
   if(carte)souvenir(carte);dire=false;poser();
 }
 const noms=ps=>ps.map((v,i)=>v.nom+(ps.some((x,j)=>j!==i&&x.nom===v.nom)?` (${ps.slice(0,i+1).filter(x=>x.nom===v.nom).length})`:''));
 function poser(){
-  const f=$('fend'),av=items.find(v=>v.id===st.avec);f.hidden=!!carte;$('avec').hidden=!av;if(av)$('avec').innerHTML=pic(av)+`<span>Looks avec <b>${esc(av.nom)}</b></span><button type="button">Tout voir</button>`;$('fp').hidden=!carte||dire;
-  const nt=tards().length;$('ongl').hidden=!(nt||st.tard)||!!av||dire;$('vTenue').classList.toggle('deux',!$('ongl').hidden);$('saison').hidden=st.tard;
+  const f=$('fend'),av=items.find(v=>v.id===st.avec);f.hidden=!!carte;$('avec').hidden=!av&&!st.pal;if(st.pal)$('avec').innerHTML=`<i class="pts">${st.pal.map(c=>`<i style="background:${fond(c)}"></i>`).join('')}</i><span>Looks avec <b>${esc(st.pal.join(' + '))}</b></span><button type="button">Tout voir</button>`;if(av)$('avec').innerHTML=pic(av)+`<span>Looks avec <b>${esc(av.nom)}</b></span><button type="button">Tout voir</button>`;$('fp').hidden=!carte||dire;
+  const nt=tards().length;$('ongl').hidden=!(nt||st.tard)||!!av||!!st.pal||dire;$('vTenue').classList.toggle('deux',!$('ongl').hidden);$('saison').hidden=st.tard;
   for(const b of $('ongl').children)b.setAttribute('aria-pressed',!!b.dataset.t===st.tard);$('ongl').lastElementChild.textContent=`À traiter plus tard (${nt})`;
-  if(!carte){$('deck').innerHTML='';f.textContent=av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Pas d’autre look à valider pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
+  if(!carte){$('deck').innerHTML='';f.textContent=st.pal?finPal():av?`Pas d’autre look possible avec « ${av.nom} » pour l’instant. Ceux que vous avez validés sont sur sa page, dans Mon dressing.`:can()?'Pas d’autre look à valider pour cette saison. Vos looks validés sont dans Mes looks. Chaque nouveau vêtement en créera d’autres.':'Pas encore de look pour cette saison. Il faut au moins un haut et un bas qui vont ensemble, ou une robe, avec cette saison cochée sur leur fiche.';return}
   if(!dire){$('fp').textContent=carte.corrige?'Le même look, corrigé. C’est mieux ?':'À droite : j’aime. À gauche : j’aime pas.';
-    $('deck').innerHTML=`<article id="carte"><span class="tamp oui">J’aime</span><span class="tamp non">J’aime pas</span><div class="sais s-${carte.s}"><svg class="i" viewBox="0 0 24 24">${ICS[carte.s]}</svg>${S[carte.s]}</div><div class="pieces">${board(carte.ps)}</div>${notePal(carte.ps)}</article><div class="choix"><button type="button" class="b" data-a="non">J’aime pas</button><button type="button" class="b" data-a="passer">Passer</button><button type="button" class="b go" data-a="oui">J’aime</button></div><button type="button" class="mod" data-a="modif">Modifier ce look</button><p class="why"><b>Pourquoi cette tenue</b> ${esc(texte(carte))}</p>`;return}
+    $('deck').innerHTML=`<article id="carte"><span class="tamp oui">J’aime</span><span class="tamp non">J’aime pas</span><div class="sais s-${carte.s}"><svg class="i" viewBox="0 0 24 24">${ICS[carte.s]}</svg>${S[carte.s]}</div><div class="pieces">${board(carte.ps)}</div>${notePal(carte.ps,st.pal)}</article><div class="choix"><button type="button" class="b" data-a="non">J’aime pas</button><button type="button" class="b" data-a="passer">Passer</button><button type="button" class="b go" data-a="oui">J’aime</button></div><button type="button" class="mod" data-a="modif">Modifier ce look</button><p class="why"><b>Pourquoi cette tenue</b> ${esc(texte(carte))}</p>`;return}
   if(!detail){$('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(carte.ps)}</div></article><h2>Qu’est-ce qui ne va pas ?</h2><button type="button" class="cas" data-a="tout"><b>Tout le look</b>Rien ne va ensemble</button><button type="button" class="cas" data-a="detail"><b>Juste un détail</b>Je dis lequel, et je revois le look corrigé</button><p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="retour">Annuler</button></div>`;return}
   const ps=carte.ps,n=noms(ps),op2=(sel,sauf)=>'<option value="">Choisir l’article…</option>'+ps.map((v,i)=>v.id===sauf?'':`<option value="${esc(v.id)}" ${v.id===sel?'selected':''}>${esc(n[i])}</option>`).join(''),im=id=>{const v=ps.find(x=>x.id===id);return v?`<img src="${src(v)}" alt="">`:'<i></i>'};
   $('deck').innerHTML=`<article id="carte" class="petit"><div class="pieces">${board(ps)}</div></article><h2>Quel détail ?</h2><p>Vos réponses concernent seulement ces articles précis.</p>${regles.map((x,i)=>`<div class="regle" data-i="${i}" role="group" aria-label="Règle ${i+1}"><div>${im(x.a)}<select data-f="a" aria-label="Premier article">${op2(x.a,x.b)}</select></div><div><i></i><select class="m" data-f="m" aria-label="Accord"><option value="non">ne matche pas avec</option><option value="oui" ${x.m==='oui'?'selected':''}>matche avec</option></select></div><div>${im(x.b)}<select data-f="b" aria-label="Deuxième article">${op2(x.b,x.a)}</select></div>${regles.length>1?'<button type="button" class="x" data-a="moins">Retirer cette règle</button>':''}</div>`).join('')}<p id="rerr" role="alert"></p><div class="r"><button type="button" class="b" data-a="plus">Ajouter une règle</button><button type="button" class="b go" data-a="refuser">Valider</button><button type="button" class="b" data-a="retour">Annuler</button></div>`;
@@ -505,7 +511,7 @@ const texte=o=>o.txt??raison(o);
 function can(){return (st.s?[st.s]:Object.keys(S)).some(s=>{const l=pool().filter(v=>okay(v,s)).map(role0);return l.includes('robe')||l.includes('haut')&&l.includes('bas')})}
 function tenue(){
   if(!ready)return;st.mode='moi';
-  const x=JSON.stringify([st.s,st.avec,st.tard,prof,coul,items.map(v=>[v.id,v.produit,cl(v),v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.fluide,v.col,v.taille,v.ceinture])]),y=JSON.stringify(items.map(v=>[v.id,v.img,v.nom]));
+  const x=JSON.stringify([st.s,st.avec,st.pal,st.tard,prof,coul,items.map(v=>[v.id,v.produit,cl(v),v.coupe,v.saisons,v.superpose,v.motif,v.matiere,v.fluide,v.col,v.taille,v.ceinture])]),y=JSON.stringify(items.map(v=>[v.id,v.img,v.nom]));
   if(x!==sig){sig=x;vu=y;recent=[];return suivant()}
   if(y!==vu){vu=y;if(carte){carte.ps=carte.ps.map(v=>items.find(i=>i.id===v.id)||v);if(!busy)poser()}} // un détourage vient de finir
 }
@@ -565,6 +571,22 @@ $('deck').addEventListener('pointercancel',()=>{x0=null;pose0()})}
 const learn=async(ps,d)=>{const g={...gouts};delete g.id;for(const v of ps)for(const k of [v.produit,v.coupe,...cl(v)])g[k]=Math.max(-6,Math.min(6,(+g[k]||0)+d));gouts=g;try{await db.doc('reglages/gouts').set(g)}catch{say("Vos goûts n'ont pas pu être enregistrés.")}};
 const title=ps=>ps.filter(v=>['haut','bas','robe','dessus'].includes(role0(v))).map(v=>v.produit).join(', ').toLowerCase().replace(/^./,c=>c.toUpperCase());
 const keep=(ps,s,nom,txt)=>db.doc('looks/l'+Date.now()).set({nom:nom||title(ps),saison:s,pieces:ps.map(v=>v.id),note:txt||''});
+// Créer un look à partir d'une palette de Color.
+const manque=(pal,s)=>{const d=new Set(comptees(pool().filter(v=>s?okay(v,s):v.produit)).flatMap(cl));return pal.filter(c=>!d.has(c))};
+const phraseM=(m,s)=>`Je ne peux pas générer le look par manque de couleur${s?' pour '+({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[s]:''}. Il vous manque : ${lis(m.map(c=>c.toLowerCase()))}.`;
+function finPal(){
+  const m=st.s?manque(st.pal,st.s):manque(st.pal);if(m.length)return phraseM(m,st.s);
+  return 'Pas d’autre look possible avec cette palette pour cette saison. Essayez une autre saison ou une autre palette.';
+}
+let avis=null, prete=null, saisonAv=null; // message sous la palette touchée ; look déjà trouvé ; saison à remettre en quittant la palette
+const quitPal=()=>{st.pal=null;prete=null;if(saisonAv!==null){st.s=saisonAv;saisonAv=null}};
+function lookPal(pal){
+  const cle1=pal.join('|'),m=manque(pal);if(m.length){avis={k:cle1,t:phraseM(m)};return color()}
+  quitPal();let trouve=null;const ordre=[...new Set([st.s||now,now,...Object.keys(S)])],p=pool(),x=ordre.find(s=>!manque(pal,s).length&&(trouve=compose(p,s,vusLooks(),{pal,max:5000})));
+  if(!x){const libre=ordre.some(s=>!manque(pal,s).length&&compose(p,s,[],{pal,max:1000}));
+    avis={k:cle1,t:libre?'Vous avez les couleurs, mais les looks possibles ressemblent trop à ceux que vous avez déjà.':'Je ne peux pas générer le look : vous avez ces couleurs, mais pas sur des pièces qui vont ensemble à la même saison.'};return color()}
+  avis=null;const change=x!==(st.s||now);st.avec='';st.tard=false;st.pal=pal;prete=trouve;if(change){saisonAv=st.s;st.s=x}st.view='tenue';$('vTenue').scrollTop=0;draw();if(change)say(`Avec cette palette, je peux créer un look pour ${({printemps:'le printemps',ete:'l’été',automne:'l’automne',hiver:'l’hiver'})[x]}.`);
+}
 // ---- Color : les accords saisis par la personne. L'appli n'en propose jamais elle-même.
 let ac={n:2,v:['','','',''],e:-1}, rc=''; // rc : couleur recherchée
 function color(){
@@ -575,7 +597,7 @@ function color(){
   $('selC').innerHTML=ac.v.slice(0,ac.n).map((c,i)=>`<label><i class="${c?'':'vide'}" style="${c?'background:'+HEX[c]:''}"></i><select data-i="${i}" aria-label="Couleur ${i+1}"><option value="">Couleur ${i+1}…</option>${O.couleur.map(x=>`<option ${x===c?'selected':''}>${x}</option>`).join('')}</select></label>`).join('');
   $('autC').hidden=!auteur;$('cpC').disabled=!coul.length;
   $('okC').textContent=ac.e<0?'Ajouter cet accord':'Enregistrer';$('noC').hidden=ac.e<0;
-  $('lcol').innerHTML=[ac.n].map(n=>{const l=av.filter(a=>a.length===n).map(a=>[rc?[rc,...a.filter(c=>c!==rc)]:a,perso.indexOf(a)]).reverse();return l.length?`<h2>${n} couleurs${rc?' avec '+esc(rc):''} (${l.length})</h2><div class="lis">`+l.map(([a,i])=>`<div class="acc"><div>${a.map(c=>`<i style="background:${HEX[c]||'#ccc'}"></i>`).join('')}</div><p>${a.map(esc).join(' + ')}</p>${i<0?`<small>Accord de l’appli${numC(a)?' n° '+numC(a):''}</small>`:`<div class="r"><button type="button" data-m="${i}">Modifier</button><button type="button" data-x="${i}">Supprimer</button></div>`}</div>`).join('')+'</div>':''}).join('')||`<p class="none">Aucun accord de ${ac.n} couleurs${rc?' avec '+esc(rc):''} pour l’instant.${rc&&av.length?' Regardez avec '+[2,3,4].filter(nb).join(' ou ')+' couleurs.':''}</p>`;
+  $('lcol').innerHTML=[ac.n].map(n=>{const l=av.filter(a=>a.length===n).map(a=>[rc?[rc,...a.filter(c=>c!==rc)]:a,perso.indexOf(a)]).reverse();return l.length?`<h2>${n} couleurs${rc?' avec '+esc(rc):''} (${l.length})</h2><div class="lis">`+l.map(([a,i])=>`<div class="acc"><div>${a.map(c=>`<i style="background:${HEX[c]||'#ccc'}"></i>`).join('')}</div><p>${a.map(esc).join(' + ')}</p>${i<0?`<small>Accord de l’appli${numC(a)?' n° '+numC(a):''}</small>`:`<div class="r"><button type="button" data-m="${i}">Modifier</button><button type="button" data-x="${i}">Supprimer</button></div>`}<button type="button" class="faire" data-g="${esc(a.join('|'))}">Créer un look</button>${avis?.k===a.join('|')?`<p class="avis" role="alert">${esc(avis.t)}</p>`:''}</div>`).join('')+'</div>':''}).join('')||`<p class="none">Aucun accord de ${ac.n} couleurs${rc?' avec '+esc(rc):''} pour l’instant.${rc&&av.length?' Regardez avec '+[2,3,4].filter(nb).join(' ou ')+' couleurs.':''}</p>`;
 }
 const garderCoul=async l=>{await db.doc('reglages/couleurs').set({liste:l.map(a=>a.join('|')),auteur});perso=l;coul=fusion()};
 // Mode auteur : cinq touches rapides sur le titre, pour copier tous les accords.
@@ -591,7 +613,7 @@ $('okC').onclick=async()=>{const v=ac.v.slice(0,ac.n),err=t=>$('errC').textConte
   if(v.some(c=>!c))return err(`Choisissez les ${ac.n} couleurs.`);if(new Set(v).size<v.length)return err('Choisissez des couleurs différentes.');
   if(coul.some(a=>a!==perso[ac.e]&&k(a)===k(v)))return err('Vous avez déjà cet accord.');
   const mod=ac.e>=0;try{await garderCoul(mod?perso.map((a,i)=>i===ac.e?v:a):[...perso,v]);ac={n:ac.n,v:['','','',''],e:-1};$('ajC').open=false;if(rc&&!v.includes(rc))rc='';say((mod?'Accord modifié':'Accord ajouté')+' : il servira aux prochains looks.');color()}catch{err("L'enregistrement a échoué. Réessayez.")}};
-$('lcol').onclick=async e=>{const {m,x}=e.target.dataset;
+$('lcol').onclick=async e=>{const {m,x,g}=e.target.dataset;if(g){e.target.textContent='Je cherche…';e.target.disabled=true;return setTimeout(lookPal,30,g.split('|'))}
   if(m){const a=perso[m];ac={n:a.length,v:[...a,'','',''].slice(0,4),e:+m};$('errC').textContent='';$('ajC').open=true;color();$('vColor').scrollTop=0}
   if(x)try{await garderCoul(perso.filter((_,i)=>i!==+x));ac={n:ac.n,v:['','','',''],e:-1};say('Accord supprimé.');color()}catch{say('La suppression a échoué. Réessayez.')}};
 // ---- Mes créations : la personne compose elle-même, étape par étape. Aucune règle automatique ne bloque ses choix.
@@ -752,8 +774,8 @@ function mesLooks(){
   $('looks').innerHTML=ls.map(carteLook).join('');
 }
 $('saison').innerHTML='<option value="">Toutes saisons</option>'+so;$('lookS').innerHTML=so;
-$('saison').onchange=e=>{st.s=e.target.value;draw()};
-$('tabs').onclick=$('tuiles').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){kill='';st.sl='';st.tard=false;if(k!=='tenue'||st.view==='tenue')st.avec='';if(k==='dressing'){tout();st.cat='';$('vDressing').scrollTop=0}st.view=k==='aime'?'parcours':k;st.pg=k==='aime'?2:0;$('vParcours').scrollTop=$('vAccueil').scrollTop=0;draw()}};
+$('saison').onchange=e=>{saisonAv=null;st.s=e.target.value;draw()};
+$('tabs').onclick=$('tuiles').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){kill='';avis=null;st.sl='';st.tard=false;if(k!=='tenue'||st.view==='tenue'){st.avec='';quitPal()}if(k==='dressing'){tout();st.cat='';$('vDressing').scrollTop=0}st.view=k==='aime'?'parcours':k;st.pg=k==='aime'?2:0;$('vParcours').scrollTop=$('vAccueil').scrollTop=0;draw()}};
 const go=async n=>{try{await db.doc('reglages/parcours').set({pas:n});step=n;st.pg=0;st.view=n<5?'parcours':'accueil';draw()}catch{say("L'enregistrement a échoué. Réessayez.")}};
 $('pAdd').onclick=()=>cur()===3?guide():pick(cur()===2?'inspirations':'palettes');
 $('pNext').onclick=()=>{if(st.pg){st.pg=0;st.view='looks';return draw()}const g=cur(),t=items.find(v=>!v.produit);if(g!==3)return go(g+1);if(t)return open(t.id);if(!items.length)return say('Ajoutez au moins une photo.');go(4)};
@@ -774,8 +796,8 @@ $('retA').onclick=()=>{kill='';st.view='dressing';draw();$('vDressing').scrollTo
 $('modA').onclick=()=>open(st.art);
 // Dupliquer : la fiche est reprise sans le nom, la couleur ni la photo ; plusieurs photos = plusieurs couleurs.
 $('dupA').onclick=()=>{const v=items.find(x=>x.id===st.art);if(!v)return;kind=v.produit;modele=Object.fromEntries(['coupe','motif','matiere','fluide','col','superpose','ceinture','taille','saisons'].filter(k=>v[k]!==undefined).map(k=>[k,v[k]]));pick('vetements')};
-$('creA').onclick=()=>{st.tard=false;st.avec=st.art;st.view='tenue';$('vTenue').scrollTop=0;draw()};
-$('avec').onclick=e=>{if(e.target.closest('button')){st.avec='';draw()}};
+$('creA').onclick=()=>{st.tard=false;quitPal();st.avec=st.art;st.view='tenue';$('vTenue').scrollTop=0;draw()};
+$('avec').onclick=e=>{if(e.target.closest('button')){st.avec='';quitPal();draw()}};
 $('looks').onclick=$('looksA').onclick=$('looksC').onclick=async e=>{const po=e.target.closest('[data-por],[data-rem]')?.dataset;if(po){kill='';const on=!!po.por,t=Date.now();try{await db.doc('looks/'+(po.por||po.rem)).update({porte:on?t:0});say(on?`Bien noté. Ce look revient le ${leJour(t,REPOS)}.`:'Look remis dans Mes looks.')}catch{say("L'enregistrement a échoué. Réessayez.")}return draw()}
   const mo=looks.find(l=>l.id===e.target.dataset.mod);if(mo)return debuter(mo);const ml=looks.find(l=>l.id===e.target.dataset.edi);if(ml){kill='';return edit(find(ml),ml.saison,ml)}const id=e.target.dataset.del;if(!id)return;if(kill!==id){kill=id;return draw()}kill='';try{await db.doc('looks/'+id).delete();say('Look supprimé.')}catch{say("La suppression a échoué. Réessayez.")}draw()};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
